@@ -29,21 +29,22 @@ export const seedModules = mutation({
       { category: "commerce" as const, dependencies: ["products", "customers"], dependencyType: "all" as const, description: "Danh sách sản phẩm yêu thích của khách", enabled: false, icon: "Heart", isCore: false, key: "wishlist", name: "Sản phẩm yêu thích", order: 7 },
       
       { category: "user" as const, description: "Quản lý thông tin khách hàng", enabled: true, icon: "Users", isCore: false, key: "customers", name: "Khách hàng", order: 8 },
-      { category: "user" as const, description: "Quản lý tài khoản admin", enabled: true, icon: "UserCog", isCore: true, key: "users", name: "Người dùng Admin", order: 9 },
-      { category: "user" as const, description: "Phân quyền và quản lý vai trò", enabled: true, icon: "Shield", isCore: true, key: "roles", name: "Vai trò & Quyền", order: 10 },
+      { category: "user" as const, dependencies: ["customers"], dependencyType: "all" as const, description: "Quản lý kèo cầu lông phong trào", enabled: true, icon: "Swords", isCore: false, key: "matches", name: "Ghép kèo", order: 9 },
+      { category: "user" as const, description: "Quản lý tài khoản admin", enabled: true, icon: "UserCog", isCore: true, key: "users", name: "Người dùng Admin", order: 10 },
+      { category: "user" as const, description: "Phân quyền và quản lý vai trò", enabled: true, icon: "Shield", isCore: true, key: "roles", name: "Vai trò & Quyền", order: 11 },
       
-      { category: "system" as const, description: "Cấu hình website và hệ thống", enabled: true, icon: "Settings", isCore: true, key: "settings", name: "Cài đặt hệ thống", order: 11 },
-      { category: "system" as const, description: "Quản lý menu header, footer", enabled: true, icon: "Menu", isCore: false, key: "menus", name: "Menu điều hướng", order: 12 },
-      { category: "system" as const, description: "Cấu hình components trang chủ", enabled: true, icon: "LayoutGrid", isCore: false, key: "homepage", name: "Trang chủ", order: 13 },
-      { category: "system" as const, dependencies: ["settings"], dependencyType: "all" as const, description: "Lưu trữ và quản lý tin nhắn liên hệ", enabled: true, icon: "Inbox", isCore: false, key: "contactInbox", name: "Tin nhắn liên hệ", order: 14 },
+      { category: "system" as const, description: "Cấu hình website và hệ thống", enabled: true, icon: "Settings", isCore: true, key: "settings", name: "Cài đặt hệ thống", order: 12 },
+      { category: "system" as const, description: "Quản lý menu header, footer", enabled: true, icon: "Menu", isCore: false, key: "menus", name: "Menu điều hướng", order: 13 },
+      { category: "system" as const, description: "Cấu hình components trang chủ", enabled: true, icon: "LayoutGrid", isCore: false, key: "homepage", name: "Trang chủ", order: 14 },
+      { category: "system" as const, dependencies: ["settings"], dependencyType: "all" as const, description: "Lưu trữ và quản lý tin nhắn liên hệ", enabled: true, icon: "Inbox", isCore: false, key: "contactInbox", name: "Tin nhắn liên hệ", order: 15 },
       
-      { category: "marketing" as const, description: "Gửi thông báo cho người dùng", enabled: true, icon: "Bell", isCore: false, key: "notifications", name: "Thông báo", order: 15 },
-      { category: "marketing" as const, dependencies: ["products", "orders"], dependencyType: "all" as const, description: "Quản lý mã giảm giá, voucher", enabled: false, icon: "Megaphone", isCore: false, key: "promotions", name: "Khuyến mãi", order: 16 },
-      { category: "marketing" as const, description: "Báo cáo và phân tích dữ liệu", enabled: true, icon: "BarChart3", isCore: false, key: "analytics", name: "Thống kê", order: 17 },
-      { category: "content" as const, description: "Quản lý dịch vụ và danh mục dịch vụ", enabled: true, icon: "Briefcase", isCore: false, key: "services", name: "Dịch vụ", order: 18 },
-      { category: "content" as const, description: "Quản lý tài nguyên, link tải và quyền truy cập", enabled: true, icon: "FileText", isCore: false, key: "resources", name: "Tài nguyên", order: 19 },
-      { category: "system" as const, description: "Bảng Kanban quản lý công việc nội bộ", enabled: true, icon: "LayoutGrid", isCore: false, key: "kanban", name: "Kanban Board", order: 20 },
-      { category: "commerce" as const, dependencies: ["services"], dependencyType: "all" as const, description: "Quản lý lịch hẹn và đặt lịch", enabled: true, icon: "CalendarDays", isCore: false, key: "bookings", name: "Đặt lịch", order: 21 },
+      { category: "marketing" as const, description: "Gửi thông báo cho người dùng", enabled: true, icon: "Bell", isCore: false, key: "notifications", name: "Thông báo", order: 16 },
+      { category: "marketing" as const, dependencies: ["products", "orders"], dependencyType: "all" as const, description: "Quản lý mã giảm giá, voucher", enabled: false, icon: "Megaphone", isCore: false, key: "promotions", name: "Khuyến mãi", order: 17 },
+      { category: "marketing" as const, description: "Báo cáo và phân tích dữ liệu", enabled: true, icon: "BarChart3", isCore: false, key: "analytics", name: "Thống kê", order: 18 },
+      { category: "content" as const, description: "Quản lý dịch vụ và danh mục dịch vụ", enabled: true, icon: "Briefcase", isCore: false, key: "services", name: "Dịch vụ", order: 19 },
+      { category: "content" as const, description: "Quản lý tài nguyên, link tải và quyền truy cập", enabled: true, icon: "FileText", isCore: false, key: "resources", name: "Tài nguyên", order: 20 },
+      { category: "system" as const, description: "Bảng Kanban quản lý công việc nội bộ", enabled: true, icon: "LayoutGrid", isCore: false, key: "kanban", name: "Kanban Board", order: 21 },
+      { category: "commerce" as const, dependencies: ["services"], dependencyType: "all" as const, description: "Quản lý lịch hẹn và đặt lịch", enabled: true, icon: "CalendarDays", isCore: false, key: "bookings", name: "Đặt lịch", order: 22 },
     ];
 
     for (const mod of modules) {
@@ -411,6 +412,7 @@ export const seedAll = mutation({
         { category: "commerce" as const, dependencies: ["products"], dependencyType: "all" as const, description: "Chức năng giỏ hàng cho khách", enabled: true, icon: "ShoppingCart", isCore: false, key: "cart", name: "Giỏ hàng", order: 6 },
         { category: "commerce" as const, dependencies: ["products"], dependencyType: "all" as const, description: "Danh sách sản phẩm yêu thích của khách", enabled: false, icon: "Heart", isCore: false, key: "wishlist", name: "Sản phẩm yêu thích", order: 7 },
         { category: "user" as const, description: "Quản lý thông tin khách hàng", enabled: true, icon: "Users", isCore: false, key: "customers", name: "Khách hàng", order: 8 },
+        { category: "user" as const, dependencies: ["customers"], dependencyType: "all" as const, description: "Quản lý kèo cầu lông phong trào", enabled: true, icon: "Swords", isCore: false, key: "matches", name: "Ghép kèo", order: 9 },
         { category: "user" as const, description: "Quản lý tài khoản admin", enabled: true, icon: "UserCog", isCore: true, key: "users", name: "Người dùng Admin", order: 9 },
         { category: "user" as const, description: "Phân quyền và quản lý vai trò", enabled: true, icon: "Shield", isCore: true, key: "roles", name: "Vai trò & Quyền", order: 10 },
         { category: "system" as const, description: "Cấu hình website và hệ thống", enabled: true, icon: "Settings", isCore: true, key: "settings", name: "Cài đặt hệ thống", order: 11 },
@@ -2998,6 +3000,17 @@ export const seedBookingsModule = mutation({
   returns: v.null(),
 });
 
+// ============ MATCHES MODULE ============
+export const seedMatchesModule = mutation({
+  args: { configOnly: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
+    void args;
+    await syncModuleRuntimeConfig(ctx, "matches");
+    return null;
+  },
+  returns: v.null(),
+});
+
 // Clear services DATA only (services, categories) - keeps config
 export const clearServicesData = mutation({
   args: {},
@@ -3110,6 +3123,7 @@ export const seedAllModulesConfig = action({
     await ctx.runMutation(api.seed.seedPromotionsModule, configArgs);
     await ctx.runMutation(api.seed.seedServicesModule, configArgs);
     await ctx.runMutation(api.seed.seedBookingsModule, configArgs);
+    await ctx.runMutation(api.seed.seedMatchesModule, configArgs);
     await ctx.runMutation(api.seed.seedSubscriptionsModule, configArgs);
     return null;
   },

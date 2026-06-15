@@ -8,6 +8,7 @@ import { customersModule } from '../configs/customers.config';
 import { homepageModule } from '../configs/homepage.config';
 import { kanbanModule } from '../configs/kanban.config';
 import { mediaModule } from '../configs/media.config';
+import { matchesModule } from '../configs/matches.config';
 import { menusModule } from '../configs/menus.config';
 import { notificationsModule } from '../configs/notifications.config';
 import { ordersModule } from '../configs/orders.config';
@@ -107,6 +108,7 @@ const moduleDefinitions = [
   homepageModule,
   kanbanModule,
   mediaModule,
+  matchesModule,
   menusModule,
   notificationsModule,
   ordersModule,

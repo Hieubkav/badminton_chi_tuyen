@@ -55,6 +55,7 @@ import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_resourceAccess from "../lib/resourceAccess.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as matches from "../matches.js";
 import type * as media from "../media.js";
 import type * as menus from "../menus.js";
 import type * as migrationBundles from "../migrationBundles.js";
@@ -164,6 +165,7 @@ declare const fullApi: ApiFromModules<{
   "lib/resourceAccess": typeof lib_resourceAccess;
   "lib/search": typeof lib_search;
   "lib/validators": typeof lib_validators;
+  matches: typeof matches;
   media: typeof media;
   menus: typeof menus;
   migrationBundles: typeof migrationBundles;

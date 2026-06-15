@@ -92,6 +92,12 @@ export const SEED_MODULE_METADATA: Record<string, SeedModuleMetadata> = {
     description: 'Thư viện media',
     name: 'Media',
   },
+  matches: {
+    category: 'user',
+    defaultQuantity: 10,
+    description: 'Kèo cầu lông phong trào',
+    name: 'Matches',
+  },
   menus: {
     category: 'system',
     defaultQuantity: 3,

@@ -1554,6 +1554,84 @@ export default defineSchema({
     .index("by_status_date", ["status", "bookingDate"])
     .index("by_date_slot", ["bookingDate", "slotTime"]),
 
+  // 28. playerProfiles - Hồ sơ người chơi thể thao phong trào
+  playerProfiles: defineTable({
+    customerId: v.id("customers"),
+    reliabilityScore: v.number(),
+    skillLevel: v.optional(v.union(
+      v.literal("beginner"),
+      v.literal("medium"),
+      v.literal("advanced")
+    )),
+    matchesJoined: v.number(),
+    noShowCount: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_customerId", ["customerId"])
+    .index("by_reliabilityScore", ["reliabilityScore"]),
+
+  // 29. matches - Kèo cầu lông phong trào
+  matches: defineTable({
+    sport: v.literal("badminton"),
+    hostId: v.id("customers"),
+    hostName: v.string(),
+    title: v.string(),
+    locationName: v.string(),
+    address: v.optional(v.string()),
+    district: v.string(),
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    startTime: v.number(),
+    endTime: v.number(),
+    maxPlayers: v.number(),
+    approvedCount: v.number(),
+    pendingCount: v.number(),
+    pricePerPlayer: v.number(),
+    levelRequired: v.union(
+      v.literal("beginner"),
+      v.literal("medium"),
+      v.literal("advanced"),
+      v.literal("all")
+    ),
+    status: v.union(
+      v.literal("open"),
+      v.literal("full"),
+      v.literal("cancelled"),
+      v.literal("completed")
+    ),
+    searchText: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_sport_status_startTime", ["sport", "status", "startTime"])
+    .index("by_sport_district_status_startTime", ["sport", "district", "status", "startTime"])
+    .index("by_sport_level_status_startTime", ["sport", "levelRequired", "status", "startTime"])
+    .index("by_sport_district_level_status_startTime", ["sport", "district", "levelRequired", "status", "startTime"])
+    .index("by_hostId_startTime", ["hostId", "startTime"])
+    .searchIndex("search_text", { filterFields: ["sport", "status", "district", "levelRequired"], searchField: "searchText" }),
+
+  // 30. matchParticipants - Người tham gia kèo
+  matchParticipants: defineTable({
+    matchId: v.id("matches"),
+    customerId: v.id("customers"),
+    customerName: v.string(),
+    customerAvatar: v.optional(v.string()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("cancelled")
+    ),
+    joinedAt: v.number(),
+    decidedAt: v.optional(v.number()),
+    decidedBy: v.optional(v.id("customers")),
+  })
+    .index("by_matchId_status", ["matchId", "status"])
+    .index("by_matchId_customerId", ["matchId", "customerId"])
+    .index("by_customerId_status", ["customerId", "status"])
+    .index("by_matchId_joinedAt", ["matchId", "joinedAt"]),
+
   // 28. promotions - Khuyến mãi & Voucher
   promotions: defineTable({
     applicableIds: v.optional(v.array(v.string())),

@@ -9,6 +9,7 @@ export { coursesModule } from './courses.config';
  export { homepageModule } from './homepage.config';
  export { kanbanModule } from './kanban.config';
 export { mediaModule } from './media.config';
+export { matchesModule } from './matches.config';
  export { menusModule } from './menus.config';
 export { notificationsModule } from './notifications.config';
  export { ordersModule } from './orders.config';

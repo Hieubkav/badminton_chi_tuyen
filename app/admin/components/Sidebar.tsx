@@ -8,7 +8,7 @@ import { useQuery } from 'convex/react';
 import { 
   Bell, Briefcase, CalendarDays, ChevronRight, ChevronsLeft, GraduationCap,
   ChevronsRight, FileText, Globe, Image as ImageIcon, Inbox, LayoutDashboard, LayoutGrid, Loader2,
-  LogOut, Settings, ShoppingCart, Ticket, User, Users, X
+  LogOut, Settings, ShoppingCart, Swords, Ticket, User, Users, X
 } from 'lucide-react';
 import { cn } from './ui';
 import { api } from '@/convex/_generated/api';
@@ -186,6 +186,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
     if (pathname.startsWith('/admin/bookings')) {
       return 'Dịch vụ';
     }
+    if (pathname.startsWith('/admin/matches')) {
+      return 'Cộng đồng';
+    }
     return null;
   }, [pathname]);
 
@@ -216,6 +219,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
   const showProductReviews = isModuleEnabled('products') && isModuleEnabled('comments');
   const showMediaSection = isModuleEnabled('media');
   const showUsersSection = isModuleEnabled('users') || isModuleEnabled('roles');
+  const showMatchesSection = isModuleEnabled('matches');
   const showWebsiteSection = isModuleEnabled('menus') || isModuleEnabled('homepage') || isModuleEnabled('settings');
   const showKanbanSection = isModuleEnabled('kanban');
   const showSubscriptionsSection = isModuleEnabled('subscriptions');
@@ -231,7 +235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
   const commerceSectionItemCount = showCommerceSection ? 1 : 0;
   const mediaSectionItemCount = showMediaSection ? 1 : 0;
   const marketingSectionItemCount = Number(showNotificationsSection) + Number(showPromotionsSection);
-  const systemSectionItemCount = Number(showUsersSection) + Number(showWebsiteSection) + Number(showContactInboxSection) + Number(showKanbanSection) + Number(showSubscriptionsSection) + Number(showSettingsSection);
+  const systemSectionItemCount = Number(showUsersSection) + Number(showMatchesSection) + Number(showWebsiteSection) + Number(showContactInboxSection) + Number(showKanbanSection) + Number(showSubscriptionsSection) + Number(showSettingsSection);
 
   const shouldShowGroupTitle = (itemCount: number) => !isSidebarCollapsed && itemCount > 0;
   const getSectionClassName = (showTitle: boolean) => cn('space-y-1', !showTitle && '-mt-2');
@@ -550,7 +554,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
             )}
 
             {/* System Section */}
-            {(showUsersSection || showWebsiteSection || showSettingsSection || showKanbanSection || showSubscriptionsSection || showContactInboxSection) && (
+            {(showUsersSection || showMatchesSection || showWebsiteSection || showSettingsSection || showKanbanSection || showSubscriptionsSection || showContactInboxSection) && (
               <div className={getSectionClassName(showSystemTitle)}>
                 {showSystemTitle && <div className="px-3 mb-2 text-xs font-bold text-slate-400 uppercase tracking-wider">Hệ thống</div>}
                 
@@ -569,6 +573,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
                       { href: '/admin/users', label: 'Danh sách User', moduleKey: 'users' },
                       { href: '/admin/roles', label: 'Phân quyền', moduleKey: 'roles' },
                     ]}
+                  />
+                )}
+
+                {showMatchesSection && (
+                  <SidebarItem
+                    icon={Swords}
+                    label="Ghép kèo"
+                    href="/admin/matches"
+                    active={isActive('/admin/matches')}
+                    isCollapsed={isSidebarCollapsed}
+                    isExpanded={false}
+                    onToggle={() => {}}
+                    pathname={pathname}
+                    isModuleEnabled={isModuleEnabled}
                   />
                 )}
                 
