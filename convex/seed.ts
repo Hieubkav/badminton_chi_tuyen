@@ -2835,6 +2835,30 @@ export const addBookingsModuleToList = mutation({
   returns: v.null(),
 });
 
+export const addMatchesModuleToList = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db.query("adminModules").withIndex("by_key", q => q.eq("key", "matches")).first();
+    if (!existing) {
+      await ctx.db.insert("adminModules", {
+        category: "user" as const,
+        dependencies: ["customers"],
+        dependencyType: "all" as const,
+        description: "Quản lý kèo cầu lông phong trào",
+        enabled: true,
+        icon: "Swords",
+        isCore: false,
+        key: "matches",
+        name: "Ghép kèo",
+        order: 9,
+      });
+    }
+    await syncModuleRuntimeConfig(ctx, "matches");
+    return null;
+  },
+  returns: v.null(),
+});
+
 export const seedServicesModule = mutation({
   args: { configOnly: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
@@ -3005,6 +3029,21 @@ export const seedMatchesModule = mutation({
   args: { configOnly: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     void args;
+    const existing = await ctx.db.query("adminModules").withIndex("by_key", q => q.eq("key", "matches")).first();
+    if (!existing) {
+      await ctx.db.insert("adminModules", {
+        category: "user" as const,
+        dependencies: ["customers"],
+        dependencyType: "all" as const,
+        description: "Quản lý kèo cầu lông phong trào",
+        enabled: true,
+        icon: "Swords",
+        isCore: false,
+        key: "matches",
+        name: "Ghép kèo",
+        order: 9,
+      });
+    }
     await syncModuleRuntimeConfig(ctx, "matches");
     return null;
   },

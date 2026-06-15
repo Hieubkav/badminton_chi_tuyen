@@ -85,6 +85,7 @@ export default function ModuleManagementPage() {
   const toggleModuleWithCascade = useMutation(api.admin.modules.toggleModuleWithCascade);
   const migrateCalendarToSubscriptions = useMutation(api.admin.modules.migrateCalendarToSubscriptions);
   const addBookingsModuleToList = useMutation(api.seed.addBookingsModuleToList);
+  const addMatchesModuleToList = useMutation(api.seed.addMatchesModuleToList);
   const applyPreset = useMutation(api.admin.presets.applyPreset);
   const seedModule = useMutation(api.seedManager.seedModule);
   
@@ -96,6 +97,7 @@ export default function ModuleManagementPage() {
   const [isReseeding, setIsReseeding] = useState(false);
   const [hasMigrated, setHasMigrated] = useState(false);
   const [hasEnsuredBookings, setHasEnsuredBookings] = useState(false);
+  const [hasEnsuredMatches, setHasEnsuredMatches] = useState(false);
   
   // SYS-004: State cho cascade confirmation dialog
   const [cascadeDialog, setCascadeDialog] = useState<{
@@ -160,6 +162,20 @@ export default function ModuleManagementPage() {
       }
     })();
   }, [addBookingsModuleToList, hasEnsuredBookings]);
+
+  React.useEffect(() => {
+    if (hasEnsuredMatches) {
+      return;
+    }
+    setHasEnsuredMatches(true);
+    void (async () => {
+      try {
+        await addMatchesModuleToList({});
+      } catch (error) {
+        console.error(error);
+      }
+    })();
+  }, [addMatchesModuleToList, hasEnsuredMatches]);
 
   const handlePresetSelect = async (presetKey: string) => {
     setSelectedPreset(presetKey);
