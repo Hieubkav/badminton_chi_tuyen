@@ -11,9 +11,9 @@ import {
   MapPin, 
   Save, 
   Star, 
-  Swords, 
   Users 
 } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/app/admin/components/ui';
 import { useBrandColors } from '@/components/site/hooks';
 import { 
@@ -254,7 +254,7 @@ export default function MatchesExperiencePage() {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Swords className="w-5 h-5" style={{ color: brandColor }} />
+            <RacketIcon className="w-5 h-5" style={{ color: brandColor }} />
             <h1 className="text-2xl font-bold">Trải nghiệm Ghép kèo</h1>
           </div>
           <Link href="/system/experiences" className="text-sm text-blue-600 hover:underline">
@@ -313,7 +313,7 @@ export default function MatchesExperiencePage() {
             <ExperienceModuleLink
               enabled={matchesModule?.enabled ?? false}
               href="/system/modules/matches"
-              icon={Swords}
+              icon={RacketIcon}
               title="Module Ghép kèo"
               colorScheme="green"
             />

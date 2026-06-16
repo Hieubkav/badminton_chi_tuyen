@@ -8,8 +8,9 @@ import { useQuery } from 'convex/react';
 import { 
   Bell, Briefcase, CalendarDays, ChevronRight, ChevronsLeft, GraduationCap,
   ChevronsRight, FileText, Globe, Image as ImageIcon, Inbox, LayoutDashboard, LayoutGrid, Loader2,
-  LogOut, Settings, ShoppingCart, Swords, Ticket, User, Users, X
+  LogOut, Settings, ShoppingCart, Ticket, User, Users, X
 } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { cn } from './ui';
 import { api } from '@/convex/_generated/api';
 import { useAdminModules } from '../context/AdminModulesContext';
@@ -578,7 +579,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
 
                 {showMatchesSection && (
                   <SidebarItem
-                    icon={Swords}
+                    icon={RacketIcon}
                     label="Ghép kèo"
                     href="/admin/matches"
                     active={isActive('/admin/matches')}

@@ -8,7 +8,8 @@ import { HeaderConfigSection } from '../../_shared/components/HeaderConfigSectio
 import { useFormSectionsState } from '../../_shared/hooks/useFormSectionsState';
 import { DEFAULT_SECTION_SPACING, type SectionSpacing } from '../../_shared/types/sectionSpacing';
 import { Card, CardContent, CardHeader, CardTitle, Label } from '@/app/admin/components/ui';
-import { Calendar, MapPin, Star, Swords, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Star, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import useEmblaCarousel from 'embla-carousel-react';
 import { PreviewWrapper, usePreviewDark } from '../../_shared/components/PreviewWrapper';
 import { usePreviewDevice, deviceWidths } from '../../_shared/hooks/usePreviewDevice';
@@ -308,7 +309,7 @@ export default function BadmintonMatchesCreatePage() {
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Swords className="w-5 h-5" style={{ color: brandColor }} />
+            <RacketIcon className="w-5 h-5" style={{ color: brandColor }} />
             Cấu hình danh sách kèo
           </CardTitle>
         </CardHeader>

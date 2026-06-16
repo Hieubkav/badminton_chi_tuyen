@@ -9,7 +9,8 @@ import { extractSectionHeaderConfig } from '@/app/admin/home-components/_shared/
 import { getSectionSpacingClassName } from '@/app/admin/home-components/_shared/types/sectionSpacing';
 import type { HomeComponentSectionProps } from '../types';
 import { useMatchesConfig } from '@/lib/experiences';
-import { Calendar, MapPin, Star, Swords, Users, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Star, Users, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import useEmblaCarousel from 'embla-carousel-react';
 import { useState, useEffect } from 'react';
 import { getMatchesColorTokens } from '@/app/admin/home-components/badminton-matches/_lib/colors';
@@ -195,7 +196,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
           </div>
         ) : matchesData.length === 0 ? (
           <div className="text-center py-12 rounded-2xl border border-dashed mt-8" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
-            <Swords className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <RacketIcon className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <p className="text-sm" style={{ color: tokens.bodyText }}>Hiện chưa có kèo ghép nào đang mở.</p>
             <Link 
               href="/matches/create" 

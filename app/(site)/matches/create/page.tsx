@@ -13,6 +13,13 @@ import { useBrandColor } from '@/components/site/hooks';
 
 const toTimestamp = (value: string) => new Date(value).getTime();
 
+// Format datetime-local min value (YYYY-MM-DDTHH:mm)
+const getNowLocalString = () => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+};
+
 interface TwoLevelProvince {
   code: number;
   name: string;
@@ -325,6 +332,15 @@ export default function CreateMatchPage() {
       toast.error('Vui lòng chọn thời gian hợp lệ');
       return;
     }
+    const now = Date.now();
+    if (start <= now) {
+      toast.error('Giờ bắt đầu phải ở trong tương lai');
+      return;
+    }
+    if (end <= start) {
+      toast.error('Giờ kết thúc phải sau giờ bắt đầu');
+      return;
+    }
 
     if (!provinceCode) {
       toast.error('Vui lòng chọn Tỉnh/Thành phố');
@@ -480,11 +496,25 @@ export default function CreateMatchPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-slate-700">Giờ bắt đầu</label>
-            <input type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} required className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all" />
+            <input
+              type="datetime-local"
+              value={startTime}
+              min={getNowLocalString()}
+              onChange={(e) => setStartTime(e.target.value)}
+              required
+              className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all"
+            />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-slate-700">Giờ kết thúc</label>
-            <input type="datetime-local" value={endTime} onChange={(e) => setEndTime(e.target.value)} required className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all" />
+            <input
+              type="datetime-local"
+              value={endTime}
+              min={startTime || getNowLocalString()}
+              onChange={(e) => setEndTime(e.target.value)}
+              required
+              className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all"
+            />
           </div>
         </div>
 

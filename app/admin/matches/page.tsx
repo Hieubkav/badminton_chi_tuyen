@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { useMutation, useQuery } from 'convex/react';
-import { CalendarDays, MapPin, Search, Swords, Trash2 } from 'lucide-react';
+import { CalendarDays, MapPin, Search, Trash2 } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { toast } from 'sonner';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
@@ -176,7 +177,7 @@ function MatchesAdminContent() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex items-center gap-3">
         <div className="p-2 rounded-lg bg-emerald-500/10">
-          <Swords className="w-6 h-6 text-emerald-600" />
+          <RacketIcon className="w-6 h-6 text-emerald-600" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Ghép kèo cầu lông</h1>

@@ -11,9 +11,9 @@ import {
   Search, 
   Star, 
   Activity, 
-  AlertTriangle,
-  Swords
+  AlertTriangle
 } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { api } from '@/convex/_generated/api';
 import { calculateDistanceKm, type Coordinates } from '@/lib/matches/geo';
 import { MATCH_LEVEL_LABELS, type MatchLevel } from '@/lib/matches/constants';
@@ -303,7 +303,7 @@ export default function MatchesPage() {
         ) : visibleMatches.length === 0 ? (
           <div className="text-center py-20 bg-white dark:bg-slate-800 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700">
             <div className="w-16 h-16 rounded-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center mx-auto mb-4 text-slate-400">
-              <Swords size={32} />
+              <RacketIcon size={32} />
             </div>
             <h3 className="text-lg font-bold text-slate-950 dark:text-slate-100">Chưa có kèo phù hợp</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">

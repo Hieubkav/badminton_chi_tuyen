@@ -1,11 +1,13 @@
-import { MapPin, ShieldCheck, Swords, Users } from 'lucide-react';
+import { MapPin, ShieldCheck, Users } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { defineModuleWithRuntime } from '../define-module';
 
 export const matchesModule = defineModuleWithRuntime({
   key: 'matches',
   name: 'Ghép kèo',
   description: 'Quản lý kèo cầu lông phong trào, người tham gia và điểm uy tín',
-  icon: Swords,
+  icon: RacketIcon as unknown as LucideIcon,
   color: 'emerald',
 
   features: [

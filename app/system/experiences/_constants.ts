@@ -15,8 +15,8 @@ import {
   Ticket,
   User,
   Search,
-  Swords,
 } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 
 export type SystemExperience = {
   description: string;
@@ -167,7 +167,7 @@ export const systemExperiences: SystemExperience[] = [
   {
     description: 'Cấu hình trải nghiệm hiển thị danh sách kèo đấu, chi phí, trình độ, khoảng cách.',
     href: '/system/experiences/matches',
-    icon: Swords,
+    icon: RacketIcon as unknown as LucideIcon,
     title: 'Trải nghiệm Ghép kèo',
   },
 ];

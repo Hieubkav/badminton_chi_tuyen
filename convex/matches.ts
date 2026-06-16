@@ -210,6 +210,7 @@ export const listPublic = query({
     const district = trimOptional(args.district);
     const search = trimOptional(args.search);
     const level = args.levelRequired === "all" ? undefined : args.levelRequired;
+    const now = Date.now();
 
     if (search) {
       const results = await ctx.db
@@ -227,6 +228,7 @@ export const listPublic = query({
           }
           return base;
         })
+        .filter((q) => q.gt(q.field("startTime"), now))
         .take(limit);
       return results.map(withAvailableSlots);
     }
@@ -235,7 +237,7 @@ export const listPublic = query({
       const results = await ctx.db
         .query("matches")
         .withIndex("by_sport_district_level_status_startTime", (q) =>
-          q.eq("sport", "badminton").eq("district", district).eq("levelRequired", level).eq("status", "open")
+          q.eq("sport", "badminton").eq("district", district).eq("levelRequired", level).eq("status", "open").gt("startTime", now)
         )
         .take(limit);
       return results.map(withAvailableSlots);
@@ -245,7 +247,7 @@ export const listPublic = query({
       const results = await ctx.db
         .query("matches")
         .withIndex("by_sport_district_status_startTime", (q) =>
-          q.eq("sport", "badminton").eq("district", district).eq("status", "open")
+          q.eq("sport", "badminton").eq("district", district).eq("status", "open").gt("startTime", now)
         )
         .take(limit);
       return results.map(withAvailableSlots);
@@ -255,7 +257,7 @@ export const listPublic = query({
       const results = await ctx.db
         .query("matches")
         .withIndex("by_sport_level_status_startTime", (q) =>
-          q.eq("sport", "badminton").eq("levelRequired", level).eq("status", "open")
+          q.eq("sport", "badminton").eq("levelRequired", level).eq("status", "open").gt("startTime", now)
         )
         .take(limit);
       return results.map(withAvailableSlots);
@@ -263,7 +265,7 @@ export const listPublic = query({
 
     const results = await ctx.db
       .query("matches")
-      .withIndex("by_sport_status_startTime", (q) => q.eq("sport", "badminton").eq("status", "open"))
+      .withIndex("by_sport_status_startTime", (q) => q.eq("sport", "badminton").eq("status", "open").gt("startTime", now))
       .take(limit);
     return results.map(withAvailableSlots);
   },
@@ -391,6 +393,10 @@ export const create = mutation({
     }
 
     const now = Date.now();
+    if (args.startTime <= now) {
+      throw new Error("Giờ bắt đầu phải ở trong tương lai");
+    }
+
     return await ctx.db.insert("matches", {
       sport: "badminton",
       hostId: customer._id,

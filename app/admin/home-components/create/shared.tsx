@@ -9,8 +9,9 @@ import { api } from '@/convex/_generated/api';
 import {
   AlertCircle, Award, Briefcase, Check, FileText, FolderTree,
   Grid, HelpCircle, Image as ImageIcon, LayoutTemplate, MessageSquare, MousePointerClick,
-  Package, Phone, ShoppingBag, Star, Tag, UserCircle, User as UserIcon, Users, Zap, Swords
+  Package, Phone, ShoppingBag, Star, Tag, UserCircle, User as UserIcon, Users, Zap
 } from 'lucide-react';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { Card, CardContent, CardHeader, CardTitle, Label } from '../../components/ui';
 import { CopyableInput } from '../../components/CopyTextButton';
 import { HOME_COMPONENT_BASE_TYPES, HOME_COMPONENT_TYPE_VALUES as BASE_COMPONENT_TYPE_VALUES } from '@/lib/home-components/componentTypes';
@@ -23,9 +24,9 @@ import { TypeFontOverrideCard } from '../_shared/components/TypeFontOverrideCard
 import { useTypeFontOverrideState } from '../_shared/hooks/useTypeFontOverride';
 import type { FontOverrideState } from '../_shared/lib/typeFontOverride';
 
-const ICON_MAP: Record<string, typeof LayoutTemplate> = {
+const ICON_MAP: Record<string, React.ElementType> = {
   About: UserIcon,
-  BadmintonMatches: Swords,
+  BadmintonMatches: RacketIcon,
   Benefits: Check,
   Blog: FileText,
   Career: Users,
