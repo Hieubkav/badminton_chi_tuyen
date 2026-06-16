@@ -101,6 +101,15 @@ const CONFIG_ITEMS = [
     editorUrl: '/system/experiences/products-list',
     previewUrl: '/products',
   },
+  {
+    id: 'matches',
+    title: 'Ghép kèo',
+    key: 'matches_ui',
+    description: 'Quản lý hiển thị danh sách kèo đấu, chi phí, trình độ, khoảng cách.',
+    icon: RacketIcon,
+    editorUrl: '/system/experiences/matches',
+    previewUrl: '/matches',
+  },
 ];
 
 const iconMap: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
@@ -222,6 +231,7 @@ export default function ExperiencesPage() {
   const servicesSetting = useQuery(api.settings.getByKey, { key: 'services_list_ui' });
   const projectsSetting = useQuery(api.settings.getByKey, { key: 'projects_list_ui' });
   const productsSetting = useQuery(api.settings.getByKey, { key: 'products_list_ui' });
+  const matchesSetting = useQuery(api.settings.getByKey, { key: 'matches_ui' });
   const darkModeSetting = useQuery(api.settings.getByKey, { key: 'site_dark_mode' });
   const snapshot = useQuery(
     api.homepageSnapshots.getHomepageSnapshotById,
@@ -250,6 +260,7 @@ export default function ExperiencesPage() {
     servicesSetting !== undefined &&
     projectsSetting !== undefined &&
     productsSetting !== undefined &&
+    matchesSetting !== undefined &&
     darkModeSetting !== undefined &&
     (!isSnapshotDarkModeEditing || snapshot !== undefined);
 
@@ -262,6 +273,7 @@ export default function ExperiencesPage() {
         services: (servicesSetting?.value as any)?.layoutStyle ?? 'grid',
         projects: (projectsSetting?.value as any)?.layoutStyle ?? 'grid',
         products: (productsSetting?.value as any)?.layoutStyle ?? 'grid',
+        matches: (matchesSetting?.value as any)?.layoutStyle ?? 'grid',
       });
       setLocalGridColumns({
         posts: (postsSetting?.value as any)?.gridColumns ?? 3,
@@ -270,6 +282,7 @@ export default function ExperiencesPage() {
         services: (servicesSetting?.value as any)?.gridColumns ?? 3,
         projects: (projectsSetting?.value as any)?.gridColumns ?? 3,
         products: (productsSetting?.value as any)?.gridColumns ?? 3,
+        matches: (matchesSetting?.value as any)?.gridColumns ?? 3,
       });
       setLocalCornerRadius({
         posts: (postsSetting?.value as any)?.cornerRadius ?? 'lg',
@@ -278,6 +291,7 @@ export default function ExperiencesPage() {
         services: (servicesSetting?.value as any)?.cornerRadius ?? 'lg',
         projects: (projectsSetting?.value as any)?.cornerRadius ?? 'lg',
         products: (productsSetting?.value as any)?.cornerRadius ?? 'lg',
+        matches: (matchesSetting?.value as any)?.cornerRadius ?? 'lg',
       });
       setLocalCartButtonsLayout((productsSetting?.value as any)?.cartButtonsLayout ?? 'stack');
       setLocalDarkMode(isSnapshotDarkModeEditing ? snapshotDarkMode : normalizeDarkModeValue(darkModeSetting?.value));
@@ -288,6 +302,7 @@ export default function ExperiencesPage() {
         services: (servicesSetting?.value as any)?.darkModePremiumBorder ?? false,
         projects: (projectsSetting?.value as any)?.darkModePremiumBorder ?? false,
         products: (productsSetting?.value as any)?.darkModePremiumBorder ?? false,
+        matches: (matchesSetting?.value as any)?.darkModePremiumBorder ?? false,
       });
       setLocalShowDetailButton({
         posts: (postsSetting?.value as any)?.showDetailButton ?? false,
@@ -296,6 +311,7 @@ export default function ExperiencesPage() {
         services: (servicesSetting?.value as any)?.showDetailButton ?? false,
         projects: (projectsSetting?.value as any)?.showDetailButton ?? false,
         products: (productsSetting?.value as any)?.showDetailButton ?? false,
+        matches: (matchesSetting?.value as any)?.showDetailButton ?? false,
       });
       setLocalDetailButtonText({
         posts: (postsSetting?.value as any)?.detailButtonText ?? 'Đọc ngay',
@@ -304,10 +320,11 @@ export default function ExperiencesPage() {
         services: (servicesSetting?.value as any)?.detailButtonText ?? 'Xem dịch vụ',
         projects: (projectsSetting?.value as any)?.detailButtonText ?? 'Xem dự án',
         products: (productsSetting?.value as any)?.detailButtonText ?? 'Xem sản phẩm',
+        matches: (matchesSetting?.value as any)?.detailButtonText ?? 'Chi tiết',
       });
       setIsInitialized(true);
     }
-  }, [isLoaded, isInitialized, postsSetting, resourcesSetting, coursesSetting, servicesSetting, projectsSetting, productsSetting, darkModeSetting, isSnapshotDarkModeEditing, snapshotDarkMode]);
+  }, [isLoaded, isInitialized, postsSetting, resourcesSetting, coursesSetting, servicesSetting, projectsSetting, productsSetting, matchesSetting, darkModeSetting, isSnapshotDarkModeEditing, snapshotDarkMode]);
 
   const hasChanges = React.useMemo(() => {
     if (!isLoaded) return false;
@@ -318,18 +335,21 @@ export default function ExperiencesPage() {
       localLayouts.services !== ((servicesSetting?.value as any)?.layoutStyle ?? 'grid') ||
       localLayouts.projects !== ((projectsSetting?.value as any)?.layoutStyle ?? 'grid') ||
       localLayouts.products !== ((productsSetting?.value as any)?.layoutStyle ?? 'grid') ||
+      localLayouts.matches !== ((matchesSetting?.value as any)?.layoutStyle ?? 'grid') ||
       localGridColumns.posts !== ((postsSetting?.value as any)?.gridColumns ?? 3) ||
       localGridColumns.resources !== ((resourcesSetting?.value as any)?.gridColumns ?? 3) ||
       localGridColumns.courses !== ((coursesSetting?.value as any)?.gridColumns ?? 3) ||
       localGridColumns.services !== ((servicesSetting?.value as any)?.gridColumns ?? 3) ||
       localGridColumns.projects !== ((projectsSetting?.value as any)?.gridColumns ?? 3) ||
       localGridColumns.products !== ((productsSetting?.value as any)?.gridColumns ?? 3) ||
+      localGridColumns.matches !== ((matchesSetting?.value as any)?.gridColumns ?? 3) ||
       localCornerRadius.posts !== ((postsSetting?.value as any)?.cornerRadius ?? 'lg') ||
       localCornerRadius.resources !== ((resourcesSetting?.value as any)?.cornerRadius ?? 'lg') ||
       localCornerRadius.courses !== ((coursesSetting?.value as any)?.cornerRadius ?? 'lg') ||
       localCornerRadius.services !== ((servicesSetting?.value as any)?.cornerRadius ?? 'lg') ||
       localCornerRadius.projects !== ((projectsSetting?.value as any)?.cornerRadius ?? 'lg') ||
       localCornerRadius.products !== ((productsSetting?.value as any)?.cornerRadius ?? 'lg') ||
+      localCornerRadius.matches !== ((matchesSetting?.value as any)?.cornerRadius ?? 'lg') ||
       localCartButtonsLayout !== ((productsSetting?.value as any)?.cartButtonsLayout ?? 'stack') ||
       localDarkModePremiumBorder.posts !== ((postsSetting?.value as any)?.darkModePremiumBorder ?? false) ||
       localDarkModePremiumBorder.resources !== ((resourcesSetting?.value as any)?.darkModePremiumBorder ?? false) ||
@@ -337,21 +357,24 @@ export default function ExperiencesPage() {
       localDarkModePremiumBorder.services !== ((servicesSetting?.value as any)?.darkModePremiumBorder ?? false) ||
       localDarkModePremiumBorder.projects !== ((projectsSetting?.value as any)?.darkModePremiumBorder ?? false) ||
       localDarkModePremiumBorder.products !== ((productsSetting?.value as any)?.darkModePremiumBorder ?? false) ||
+      localDarkModePremiumBorder.matches !== ((matchesSetting?.value as any)?.darkModePremiumBorder ?? false) ||
       localShowDetailButton.posts !== ((postsSetting?.value as any)?.showDetailButton ?? false) ||
       localShowDetailButton.resources !== ((resourcesSetting?.value as any)?.showDetailButton ?? false) ||
       localShowDetailButton.courses !== ((coursesSetting?.value as any)?.showDetailButton ?? false) ||
       localShowDetailButton.services !== ((servicesSetting?.value as any)?.showDetailButton ?? false) ||
       localShowDetailButton.projects !== ((projectsSetting?.value as any)?.showDetailButton ?? false) ||
       localShowDetailButton.products !== ((productsSetting?.value as any)?.showDetailButton ?? false) ||
+      localShowDetailButton.matches !== ((matchesSetting?.value as any)?.showDetailButton ?? false) ||
       localDetailButtonText.posts !== ((postsSetting?.value as any)?.detailButtonText ?? 'Đọc ngay') ||
       localDetailButtonText.resources !== ((resourcesSetting?.value as any)?.detailButtonText ?? 'Xem chi tiết') ||
       localDetailButtonText.courses !== ((coursesSetting?.value as any)?.detailButtonText ?? 'Vào học ngay') ||
       localDetailButtonText.services !== ((servicesSetting?.value as any)?.detailButtonText ?? 'Xem dịch vụ') ||
       localDetailButtonText.projects !== ((projectsSetting?.value as any)?.detailButtonText ?? 'Xem dự án') ||
       localDetailButtonText.products !== ((productsSetting?.value as any)?.detailButtonText ?? 'Xem sản phẩm') ||
+      localDetailButtonText.matches !== ((matchesSetting?.value as any)?.detailButtonText ?? 'Chi tiết') ||
       localDarkMode !== (isSnapshotDarkModeEditing ? snapshotDarkMode : normalizeDarkModeValue(darkModeSetting?.value))
     );
-  }, [localLayouts, localGridColumns, localCornerRadius, localCartButtonsLayout, localDarkMode, localDarkModePremiumBorder, localShowDetailButton, localDetailButtonText, isLoaded, postsSetting, resourcesSetting, coursesSetting, servicesSetting, projectsSetting, productsSetting, darkModeSetting, isSnapshotDarkModeEditing, snapshotDarkMode]);
+  }, [localLayouts, localGridColumns, localCornerRadius, localCartButtonsLayout, localDarkMode, localDarkModePremiumBorder, localShowDetailButton, localDetailButtonText, isLoaded, postsSetting, resourcesSetting, coursesSetting, servicesSetting, projectsSetting, productsSetting, matchesSetting, darkModeSetting, isSnapshotDarkModeEditing, snapshotDarkMode]);
 
   const [isSaving, setIsSaving] = useState(false);
   const handleSaveAll = async () => {
@@ -453,6 +476,19 @@ export default function ExperiencesPage() {
           }
         },
         {
+          group: 'experience',
+          key: 'matches_ui',
+          value: {
+            ...(matchesSetting?.value as any),
+            layoutStyle: localLayouts.matches,
+            gridColumns: localGridColumns.matches,
+            cornerRadius: localCornerRadius.matches,
+            darkModePremiumBorder: localDarkModePremiumBorder.matches,
+            showDetailButton: localShowDetailButton.matches,
+            detailButtonText: localDetailButtonText.matches,
+          }
+        },
+        {
           group: 'site',
           key: 'site_dark_mode',
           value: localDarkMode
@@ -478,6 +514,7 @@ export default function ExperiencesPage() {
       services: layout,
       projects: layout,
       products: layout,
+      matches: layout,
     });
     toast.success(`Đã thay đổi tạm thời tất cả danh sách thành ${layout.toUpperCase()}. Nhớ bấm Lưu để áp dụng thực tế!`);
   };
@@ -490,6 +527,7 @@ export default function ExperiencesPage() {
       services: cols,
       projects: cols,
       products: cols,
+      matches: cols,
     });
     toast.success(`Đã thay đổi tạm thời tất cả danh sách thành ${cols} cột. Nhớ bấm Lưu để áp dụng thực tế!`);
   };
@@ -502,6 +540,7 @@ export default function ExperiencesPage() {
       services: radius,
       projects: radius,
       products: radius,
+      matches: radius,
     });
     toast.success(`Đã thay đổi tạm thời tất cả bo góc thành: ${radius === 'none' ? 'BỎ BO GÓC' : radius === 'sm' ? 'BO ÍT' : 'BO NHIỀU'}. Nhớ bấm Lưu để áp dụng thực tế!`);
   };
@@ -514,6 +553,7 @@ export default function ExperiencesPage() {
       services: value,
       projects: value,
       products: value,
+      matches: value,
     });
     toast.success(`Đã ${value ? 'bật' : 'tắt'} Premium Dark Mode cho tất cả danh sách. Nhớ bấm Lưu!`);
   };
@@ -526,6 +566,7 @@ export default function ExperiencesPage() {
       services: value,
       projects: value,
       products: value,
+      matches: value,
     });
     toast.success(`Đã ${value ? 'bật' : 'tắt'} nút xem chi tiết cho tất cả danh sách. Nhớ bấm Lưu!`);
   };
