@@ -8,7 +8,8 @@ import { HeaderConfigSection } from '../../_shared/components/HeaderConfigSectio
 import { useFormSectionsState } from '../../_shared/hooks/useFormSectionsState';
 import { DEFAULT_SECTION_SPACING, type SectionSpacing } from '../../_shared/types/sectionSpacing';
 import { Card, CardContent, CardHeader, CardTitle, Label } from '@/app/admin/components/ui';
-import { Calendar, MapPin, Star, Swords, Users } from 'lucide-react';
+import { Calendar, MapPin, Star, Swords, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { PreviewWrapper, usePreviewDark } from '../../_shared/components/PreviewWrapper';
 import { usePreviewDevice, deviceWidths } from '../../_shared/hooks/usePreviewDevice';
 import { BrowserFrame } from '../../_shared/components/BrowserFrame';
@@ -52,6 +53,36 @@ const MOCK_MATCHES = [
     host: 'Lê Văn C',
     rating: 4.5,
     slots: '4/8',
+  },
+  {
+    id: '4',
+    title: 'Kèo giao lưu tối thứ 5 sân Kỳ Hòa',
+    level: 'Trung bình',
+    price: 45000,
+    address: 'Sân Kỳ Hòa, Quận 10, TP.HCM',
+    host: 'Trần Văn D',
+    rating: 4.6,
+    slots: '3/8',
+  },
+  {
+    id: '5',
+    title: 'Giao lưu cuối tuần sân Viettel Q10 - Sân 1',
+    level: 'Khá',
+    price: 65000,
+    address: '285 CMT8, Quận 10, TP.HCM',
+    host: 'Phạm Minh Hoàng',
+    rating: 4.9,
+    slots: '7/8',
+  },
+  {
+    id: '6',
+    title: 'Kèo đấu giao lưu tối thứ 7 sân Tao Đàn',
+    level: 'Mới chơi',
+    price: 40000,
+    address: 'Sân Tao Đàn, Quận 1, TP.HCM',
+    host: 'Nguyễn Thị E',
+    rating: 4.8,
+    slots: '2/8',
   }
 ];
 
@@ -85,6 +116,29 @@ export default function BadmintonMatchesCreatePage() {
   const { device, setDevice } = usePreviewDevice();
   const { isDark } = usePreviewDark();
 
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: 'start',
+    containScroll: 'trimSnaps',
+    dragFree: true,
+  });
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  React.useEffect(() => {
+    if (!emblaApi) return;
+    const updateScrollState = () => {
+      setCanScrollPrev(emblaApi.canScrollPrev());
+      setCanScrollNext(emblaApi.canScrollNext());
+    };
+    updateScrollState();
+    emblaApi.on('select', updateScrollState);
+    emblaApi.on('reInit', updateScrollState);
+    return () => {
+      emblaApi.off('select', updateScrollState);
+      emblaApi.off('reInit', updateScrollState);
+    };
+  }, [emblaApi]);
+
   const onSubmit = (event: React.FormEvent) => {
     void handleSubmit(event, {
       layoutStyle,
@@ -117,6 +171,90 @@ export default function BadmintonMatchesCreatePage() {
   );
 
   const fontStyle = { '--font-active': `var(${effectiveFont.fontVariable})` } as React.CSSProperties;
+
+  const getSlideWidthClass = (dev: string) => {
+    if (dev === 'mobile') return 'w-[85%]';
+    if (dev === 'tablet') return 'w-1/3';
+    return 'w-1/4';
+  };
+
+  const renderMatchCard = (match: typeof MOCK_MATCHES[0], isHorizontal: boolean, isSlider = false) => {
+    return (
+      <div 
+        key={match.id}
+        className={`rounded-2xl border transition-all duration-300 flex ${
+          isHorizontal ? 'flex-row items-center justify-between p-6 gap-6' : 'flex-col p-5'
+        } ${isSlider ? 'w-full h-full' : 'w-full'}`}
+        style={{ 
+          backgroundColor: tokens.cardBg, 
+          borderColor: tokens.cardBorder 
+        }}
+      >
+        <div className={isHorizontal ? 'flex-1 min-w-0' : 'w-full'}>
+          <div className="flex items-center gap-2 mb-3">
+            <span 
+              className="px-2.5 py-1 text-xs font-semibold rounded-full"
+              style={{ backgroundColor: tokens.badgeBg, color: tokens.badgeText }}
+            >
+              Cầu lông
+            </span>
+            {showLevel && (
+              <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-blue-50/50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400">
+                {match.level}
+              </span>
+            )}
+          </div>
+
+          <h3 className="font-bold text-base mb-2 line-clamp-2" style={{ color: tokens.titleText }}>
+            {match.title}
+          </h3>
+
+          <div className="space-y-2 text-xs mb-4" style={{ color: tokens.bodyText }}>
+            <div className="flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <span>18:00 - 20:00 · Hôm nay</span>
+            </div>
+            {showDistance && (
+              <div className="flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                <span className="line-clamp-1">{match.address}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className={`flex justify-between items-center ${isHorizontal ? 'gap-6 shrink-0' : 'border-t pt-3 mt-auto'}`} style={{ borderTopColor: isHorizontal ? 'transparent' : tokens.cardBorder }}>
+          <div className="flex items-center gap-2">
+            <div 
+              className="w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10px]"
+              style={{ backgroundColor: tokens.badgeBg, color: tokens.badgeText }}
+            >
+              {match.host.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold" style={{ color: tokens.titleText }}>{match.host}</p>
+              <div className="flex items-center gap-0.5 text-[9px] text-amber-500">
+                <Star className="w-2.5 h-2.5 fill-current" />
+                <span>{match.rating}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-right">
+            {showPrice && (
+              <p className="text-sm font-bold" style={{ color: tokens.priceText }}>
+                {match.price.toLocaleString('vi-VN')}đ
+              </p>
+            )}
+            <p className="text-[9px] flex items-center gap-0.5 justify-end" style={{ color: tokens.bodyText }}>
+              <Users className="w-3.5 h-3.5" />
+              Slot: {match.slots}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <ComponentFormWrapper
@@ -184,6 +322,7 @@ export default function BadmintonMatchesCreatePage() {
                 <option value={3}>3 kèo</option>
                 <option value={6}>6 kèo</option>
                 <option value={9}>9 kèo</option>
+                <option value={100}>Hiển thị toàn bộ</option>
               </select>
             </div>
 
@@ -287,93 +426,59 @@ export default function BadmintonMatchesCreatePage() {
               </div>
             )}
 
-            <div className={
-              layoutStyle === 'list' && device === 'desktop' 
-                ? 'space-y-4' 
-                : layoutStyle === 'slider'
-                  ? 'flex gap-6 overflow-x-auto pb-4 scrollbar-thin'
-                  : 'grid grid-cols-1 md:grid-cols-3 gap-6'
-            }>
-              {MOCK_MATCHES.slice(0, itemCount).map((match) => {
-                const isHorizontal = layoutStyle === 'list' && device === 'desktop';
-
-                return (
-                  <div 
-                    key={match.id}
-                    className={`rounded-2xl border transition-all duration-300 flex ${
-                      isHorizontal ? 'flex-row items-center justify-between p-6 gap-6' : 'flex-col p-5'
-                    } ${layoutStyle === 'slider' ? 'w-80 shrink-0' : 'w-full'}`}
-                    style={{ 
-                      backgroundColor: tokens.cardBg, 
-                      borderColor: tokens.cardBorder 
-                    }}
-                  >
-                    <div className={isHorizontal ? 'flex-1 min-w-0' : 'w-full'}>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span 
-                          className="px-2.5 py-1 text-xs font-semibold rounded-full"
-                          style={{ backgroundColor: tokens.badgeBg, color: tokens.badgeText }}
-                        >
-                          Cầu lông
-                        </span>
-                        {showLevel && (
-                          <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-blue-50/50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400">
-                            {match.level}
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="font-bold text-base mb-2 line-clamp-2" style={{ color: tokens.titleText }}>
-                        {match.title}
-                      </h3>
-
-                      <div className="space-y-2 text-xs mb-4" style={{ color: tokens.bodyText }}>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span>18:00 - 20:00 · Hôm nay</span>
+              {layoutStyle === 'slider' ? (
+                <div className="relative">
+                  <div className="overflow-hidden w-full" ref={emblaRef}>
+                    <div className="flex -ml-6">
+                      {MOCK_MATCHES.slice(0, itemCount).map((match) => (
+                        <div key={match.id} className={`flex-none pl-6 min-w-0 ${getSlideWidthClass(device)}`}>
+                          {renderMatchCard(match, false, true)}
                         </div>
-                        {showDistance && (
-                          <div className="flex items-center gap-2">
-                            <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                            <span className="line-clamp-1">{match.address}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className={`flex justify-between items-center ${isHorizontal ? 'gap-6 shrink-0' : 'border-t pt-3 mt-auto'}`} style={{ borderTopColor: isHorizontal ? 'transparent' : tokens.cardBorder }}>
-                      <div className="flex items-center gap-2">
-                        <div 
-                          className="w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10px]"
-                          style={{ backgroundColor: tokens.badgeBg, color: tokens.badgeText }}
-                        >
-                          {match.host.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-semibold" style={{ color: tokens.titleText }}>{match.host}</p>
-                          <div className="flex items-center gap-0.5 text-[9px] text-amber-500">
-                            <Star className="w-2.5 h-2.5 fill-current" />
-                            <span>{match.rating}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-right">
-                        {showPrice && (
-                          <p className="text-sm font-bold" style={{ color: tokens.priceText }}>
-                            {match.price.toLocaleString('vi-VN')}đ
-                          </p>
-                        )}
-                        <p className="text-[9px] flex items-center gap-0.5 justify-end" style={{ color: tokens.bodyText }}>
-                          <Users className="w-3 h-3" />
-                          Slot: {match.slots}
-                        </p>
-                      </div>
+                      ))}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                  {(canScrollPrev || canScrollNext) && (
+                    <div className="flex justify-end gap-2 mt-4">
+                      <button
+                        type="button"
+                        onClick={() => emblaApi?.scrollPrev()}
+                        disabled={!canScrollPrev}
+                        className="h-8 w-8 rounded-full border flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-900"
+                        style={{ 
+                          borderColor: tokens.cardBorder, 
+                          color: tokens.titleText,
+                          backgroundColor: tokens.cardBg 
+                        }}
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => emblaApi?.scrollNext()}
+                        disabled={!canScrollNext}
+                        className="h-8 w-8 rounded-full border flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-900"
+                        style={{ 
+                          borderColor: tokens.cardBorder, 
+                          color: tokens.titleText,
+                          backgroundColor: tokens.cardBg 
+                        }}
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className={
+                  layoutStyle === 'list' && device === 'desktop' 
+                    ? 'space-y-4' 
+                    : 'grid grid-cols-1 md:grid-cols-3 gap-6'
+                }>
+                  {MOCK_MATCHES.slice(0, itemCount).map((match) => 
+                    renderMatchCard(match, layoutStyle === 'list' && device === 'desktop', false)
+                  )}
+                </div>
+              )}
 
             {buttonText && (
               <div className="mt-8 text-center">
