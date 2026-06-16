@@ -172,7 +172,6 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
         }
       });
       toast.success('Đã cập nhật component thành công');
-      router.push('/admin/home-components');
     } catch (error) {
       toast.error('Lỗi khi cập nhật component');
       console.error(error);
@@ -409,7 +408,7 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
                 layoutStyle === 'list' && device === 'desktop' 
                   ? 'space-y-4' 
                   : layoutStyle === 'slider'
-                    ? 'flex gap-6 overflow-x-auto pb-4 scrollbar-thin'
+                    ? 'flex gap-6 overflow-x-auto pb-4 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
                     : 'grid grid-cols-1 md:grid-cols-3 gap-6'
               }>
                 {MOCK_MATCHES.slice(0, itemCount).map((match) => {
