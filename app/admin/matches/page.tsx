@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useMemo, useState, useEffect } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { CalendarDays, MapPin, Search, Swords, Trash2 } from 'lucide-react';
