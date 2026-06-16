@@ -39,19 +39,36 @@ interface AddressItem {
   code: string;
   name: string;
   parentCode?: string;
+  aliases?: string[];
 }
+
+type ThreeLevelAddressRaw = {
+  code: string;
+  name: string;
+  parent_code: string;
+  type?: string;
+  slug?: string;
+  name_with_type?: string;
+  path?: string;
+  path_with_type?: string;
+};
 
 type ReverseGeocodeAddress = {
   house_number?: string;
   road?: string;
+  city_block?: string;
   suburb?: string;
   quarter?: string;
   neighbourhood?: string;
+  residential?: string;
+  locality?: string;
   village?: string;
   hamlet?: string;
   ward?: string;
+  borough?: string;
   city_district?: string;
   district?: string;
+  state_district?: string;
   county?: string;
   municipality?: string;
   town?: string;
@@ -76,22 +93,69 @@ const normalizeAddressName = (value?: string) => {
   if (!value) return '';
   return removeAccents(value)
     .toLowerCase()
-    .replace(/\b(thanh pho|tp\.?|tinh|quan|huyen|thi xa|thi tran|phuong|xa)\b/g, ' ')
+    .replace(/\b(thanh pho|tp\.?|tinh|quan|q\.?|huyen|h\.?|thi xa|tx\.?|thi tran|tt\.?|phuong|p\.?|xa|city|province|district|county|ward|commune|town|township|village)\b/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
     .replace(/\s+/g, ' ');
 };
 
-const findUniqueAddressMatch = (items: AddressItem[], names: (string | undefined)[]) => {
-  const normalizedNames = names.map(normalizeAddressName).filter(Boolean);
-  if (normalizedNames.length === 0) return undefined;
+const compactAddressName = (value?: string) => normalizeAddressName(value).replace(/\s+/g, '');
 
-  const matches = items.filter((item) => {
-    const normalizedItem = normalizeAddressName(item.name);
-    return normalizedNames.some((name) => normalizedItem === name || normalizedItem.includes(name) || name.includes(normalizedItem));
-  });
-  const uniqueCodes = [...new Set(matches.map((item) => item.code))];
-  return uniqueCodes.length === 1 ? matches.find((item) => item.code === uniqueCodes[0]) : undefined;
+const nonEmptyString = (value?: string): value is string => Boolean(value?.trim());
+
+const splitDisplaySegments = (displayName?: string) => (displayName ?? '')
+  .split(',')
+  .map((segment) => segment.trim())
+  .filter(Boolean);
+
+const buildAddressCandidates = (values: (string | undefined)[], weight: number) => values
+  .filter(nonEmptyString)
+  .map((value) => ({ value, weight }));
+
+const getAddressAliases = (item: AddressItem) => [item.name, ...(item.aliases ?? [])]
+  .filter(nonEmptyString);
+
+const scoreAddressItem = (item: AddressItem, candidates: { value: string; weight: number }[]) => {
+  const aliases = getAddressAliases(item);
+  let score = 0;
+
+  for (const alias of aliases) {
+    const normalizedAlias = normalizeAddressName(alias);
+    const compactAlias = compactAddressName(alias);
+    if (!normalizedAlias) continue;
+
+    for (const candidate of candidates) {
+      const normalizedCandidate = normalizeAddressName(candidate.value);
+      const compactCandidate = compactAddressName(candidate.value);
+      if (!normalizedCandidate) continue;
+
+      if (normalizedAlias === normalizedCandidate || compactAlias === compactCandidate) {
+        score = Math.max(score, candidate.weight + 100);
+        continue;
+      }
+
+      if (
+        normalizedAlias.length >= 4 &&
+        normalizedCandidate.length >= 4 &&
+        (normalizedAlias.includes(normalizedCandidate) || normalizedCandidate.includes(normalizedAlias))
+      ) {
+        score = Math.max(score, candidate.weight + 60);
+      }
+    }
+  }
+
+  return score;
+};
+
+const findBestAddressMatch = (items: AddressItem[], candidates: { value: string; weight: number }[]) => {
+  const ranked = items
+    .map((item) => ({ item, score: scoreAddressItem(item, candidates) }))
+    .filter((entry) => entry.score >= 120)
+    .sort((a, b) => b.score - a.score);
+
+  if (ranked.length === 0) return undefined;
+  if (ranked[1] && ranked[0].score - ranked[1].score < 20) return undefined;
+  return ranked[0].item;
 };
 
 const reverseGeocode = async (latitude: number, longitude: number): Promise<ReverseGeocodeResult | null> => {
@@ -99,6 +163,7 @@ const reverseGeocode = async (latitude: number, longitude: number): Promise<Reve
   url.searchParams.set('format', 'jsonv2');
   url.searchParams.set('addressdetails', '1');
   url.searchParams.set('accept-language', 'vi');
+  url.searchParams.set('zoom', '18');
   url.searchParams.set('lat', String(latitude));
   url.searchParams.set('lon', String(longitude));
 
@@ -278,7 +343,11 @@ export default function CreateMatchPage() {
           const data = await response.json() as TwoLevelProvince[];
           if (cancelled) return;
           setTwoLevelData(data);
-          setProvinceList(data.map((p) => ({ code: String(p.code), name: p.name })));
+          setProvinceList(data.map((p) => ({
+            aliases: [p.codename, `${p.division_type} ${p.name}`],
+            code: String(p.code),
+            name: p.name,
+          })));
           setDistrictList([]);
           setWardList([]);
         } else {
@@ -289,17 +358,23 @@ export default function CreateMatchPage() {
           ]);
 
           const provinces = await provincesRes.json() as { id: string; name: string }[];
-          const districtsRaw = await districtsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
-          const wardsRaw = await wardsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
+          const districtsRaw = await districtsRes.json() as Record<string, ThreeLevelAddressRaw>;
+          const wardsRaw = await wardsRes.json() as Record<string, ThreeLevelAddressRaw>;
 
           if (cancelled) return;
-          setProvinceList(provinces.map((p) => ({ code: p.id.padStart(2, '0'), name: p.name })));
+          setProvinceList(provinces.map((p) => ({
+            aliases: [`Thành phố ${p.name}`, `Tỉnh ${p.name}`],
+            code: p.id.padStart(2, '0'),
+            name: p.name,
+          })));
           setDistrictList(Object.values(districtsRaw).map((d) => ({
+            aliases: [d.name_with_type, d.path, d.path_with_type, d.slug, d.type ? `${d.type} ${d.name}` : undefined].filter(nonEmptyString),
             code: d.code,
             name: d.name,
             parentCode: d.parent_code,
           })));
           setWardList(Object.values(wardsRaw).map((w) => ({
+            aliases: [w.name_with_type, w.path, w.path_with_type, w.slug, w.type ? `${w.type} ${w.name}` : undefined].filter(nonEmptyString),
             code: w.code,
             name: w.name,
             parentCode: w.parent_code,
@@ -356,7 +431,11 @@ export default function CreateMatchPage() {
   const availableWards = useMemo(() => {
     if (addressFormat === '2-level') {
       const activeProv = twoLevelData.find((p) => String(p.code) === provinceCode);
-      return activeProv?.wards.map((w) => ({ code: String(w.code), name: w.name })) ?? [];
+      return activeProv?.wards.map((w) => ({
+        aliases: [w.codename, w.short_codename, `${w.division_type} ${w.name}`],
+        code: String(w.code),
+        name: w.name,
+      })) ?? [];
     }
     return wardList.filter((w) => w.parentCode === districtCode);
   }, [provinceCode, districtCode, wardList, twoLevelData, addressFormat]);
@@ -368,10 +447,21 @@ export default function CreateMatchPage() {
       return;
     }
 
-    const provinceCandidates = [address.state, address.province, address.city, address.region];
-    const districtCandidates = [address.county, address.city_district, address.district, address.municipality, address.town];
-    const wardCandidates = [address.ward, address.suburb, address.quarter, address.neighbourhood, address.village, address.hamlet];
-    const matchedProvince = findUniqueAddressMatch(provinceList, provinceCandidates);
+    const displaySegments = splitDisplaySegments(result.display_name);
+    const provinceCandidates = [
+      ...buildAddressCandidates([address.state, address.province, address.city, address.region], 100),
+      ...buildAddressCandidates(displaySegments, 40),
+    ];
+    const districtCandidates = [
+      ...buildAddressCandidates([address.county, address.city_district, address.district, address.state_district, address.municipality, address.borough], 100),
+      ...buildAddressCandidates([address.town, address.suburb], 70),
+      ...buildAddressCandidates(displaySegments, 45),
+    ];
+    const wardCandidates = [
+      ...buildAddressCandidates([address.ward, address.suburb, address.quarter, address.neighbourhood, address.residential, address.village, address.hamlet, address.locality, address.city_block], 100),
+      ...buildAddressCandidates(displaySegments, 45),
+    ];
+    const matchedProvince = findBestAddressMatch(provinceList, provinceCandidates);
     if (!matchedProvince) {
       setGeoMessage('Đã lưu vị trí bản đồ. Chưa khớp được tỉnh/thành, vui lòng chọn thủ công.');
       return;
@@ -391,8 +481,12 @@ export default function CreateMatchPage() {
 
     if (addressFormat === '2-level') {
       const activeProvince = twoLevelData.find((province) => String(province.code) === matchedProvince.code);
-      const matchedWard = findUniqueAddressMatch(
-        activeProvince?.wards.map((ward) => ({ code: String(ward.code), name: ward.name })) ?? [],
+      const matchedWard = findBestAddressMatch(
+        activeProvince?.wards.map((ward) => ({
+          aliases: [ward.codename, ward.short_codename, `${ward.division_type} ${ward.name}`],
+          code: String(ward.code),
+          name: ward.name,
+        })) ?? [],
         [...wardCandidates, ...districtCandidates]
       );
       if (matchedWard) {
@@ -406,7 +500,7 @@ export default function CreateMatchPage() {
       return;
     }
 
-    const matchedDistrict = findUniqueAddressMatch(
+    const matchedDistrict = findBestAddressMatch(
       districtList.filter((district) => district.parentCode === matchedProvince.code),
       districtCandidates
     );
@@ -418,7 +512,7 @@ export default function CreateMatchPage() {
     setDistrictCode(matchedDistrict.code);
     setDistrictName(matchedDistrict.name);
 
-    const matchedWard = findUniqueAddressMatch(
+    const matchedWard = findBestAddressMatch(
       wardList.filter((ward) => ward.parentCode === matchedDistrict.code),
       wardCandidates
     );
@@ -436,6 +530,10 @@ export default function CreateMatchPage() {
     setGeoMessage('');
     if (!navigator.geolocation) {
       setGeoMessage('Trình duyệt không hỗ trợ định vị.');
+      return;
+    }
+    if (provinceList.length === 0) {
+      setGeoMessage('Đang tải dữ liệu địa chỉ, vui lòng thử lại sau vài giây.');
       return;
     }
     setIsLocating(true);
