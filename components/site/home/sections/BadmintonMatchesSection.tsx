@@ -21,6 +21,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
   
   const matchesLimit = sectionConfig.itemCount ?? 3;
   const layoutStyle = sectionConfig.layoutStyle ?? 'grid';
+  const desktopColumns = (sectionConfig.desktopColumns === 3 || sectionConfig.desktopColumns === 4) ? sectionConfig.desktopColumns : 3;
   const matchesData = useQuery(api.matches.listPublic, { limit: matchesLimit });
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -209,7 +210,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
             <div className="overflow-hidden w-full" ref={emblaRef}>
               <div className="flex -ml-6">
                 {matchesData.map((match) => (
-                  <div key={match._id} className="flex-none pl-6 min-w-0 w-[85%] sm:w-[45%] md:w-1/3 lg:w-1/4">
+                  <div key={match._id} className={`flex-none pl-6 min-w-0 ${desktopColumns === 4 ? 'w-[85%] sm:w-[45%] md:w-1/2 lg:w-1/4' : 'w-[85%] sm:w-[45%] md:w-1/3 lg:w-1/3'}`}>
                     {renderMatchCard(match, false, true)}
                   </div>
                 ))}
@@ -250,7 +251,9 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
           <div className={
             layoutStyle === 'list' 
               ? 'space-y-4 mt-8' 
-              : 'grid grid-cols-1 md:grid-cols-3 gap-6 mt-8'
+              : desktopColumns === 4
+                ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 mt-8'
+                : 'grid grid-cols-1 md:grid-cols-3 gap-6 mt-8'
           }>
             {matchesData.map((match) => 
               renderMatchCard(match, layoutStyle === 'list', false)

@@ -98,6 +98,7 @@ export default function BadmintonMatchesCreatePage() {
   const [showDistance, setShowDistance] = useState(true);
   const [sortBy, setSortBy] = useState<'latest' | 'nearest'>('latest');
   const [buttonText, setButtonText] = useState('Xem tất cả kèo');
+  const [desktopColumns, setDesktopColumns] = useState<3 | 4>(3);
 
   // Header config state
   const [hideHeader, setHideHeader] = useState(false);
@@ -148,6 +149,7 @@ export default function BadmintonMatchesCreatePage() {
       showDistance,
       sortBy,
       buttonText,
+      desktopColumns,
       // Header fields
       hideHeader,
       showTitle: showTitleHeader,
@@ -172,10 +174,10 @@ export default function BadmintonMatchesCreatePage() {
 
   const fontStyle = { '--font-active': `var(${effectiveFont.fontVariable})` } as React.CSSProperties;
 
-  const getSlideWidthClass = (dev: string) => {
+  const getSlideWidthClass = (dev: string, cols: 3 | 4) => {
     if (dev === 'mobile') return 'w-[85%]';
-    if (dev === 'tablet') return 'w-1/3';
-    return 'w-1/4';
+    if (dev === 'tablet') return cols === 3 ? 'w-1/3' : 'w-1/2';
+    return cols === 3 ? 'w-1/3' : 'w-1/4';
   };
 
   const renderMatchCard = (match: typeof MOCK_MATCHES[0], isHorizontal: boolean, isSlider = false) => {
@@ -327,6 +329,29 @@ export default function BadmintonMatchesCreatePage() {
             </div>
 
             <div className="space-y-2">
+              <Label>Số cột desktop</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {([3, 4] as const).map((option) => {
+                  const selected = desktopColumns === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setDesktopColumns(option)}
+                      className={`h-10 rounded-md border text-xs transition-colors ${
+                        selected
+                          ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300 font-semibold'
+                          : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {option} cột
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
               <Label>Sắp xếp theo</Label>
               <select
                 value={sortBy}
@@ -431,7 +456,7 @@ export default function BadmintonMatchesCreatePage() {
                   <div className="overflow-hidden w-full" ref={emblaRef}>
                     <div className="flex -ml-6">
                       {MOCK_MATCHES.slice(0, itemCount).map((match) => (
-                        <div key={match.id} className={`flex-none pl-6 min-w-0 ${getSlideWidthClass(device)}`}>
+                        <div key={match.id} className={`flex-none pl-6 min-w-0 ${getSlideWidthClass(device, desktopColumns)}`}>
                           {renderMatchCard(match, false, true)}
                         </div>
                       ))}
@@ -472,7 +497,9 @@ export default function BadmintonMatchesCreatePage() {
                 <div className={
                   layoutStyle === 'list' && device === 'desktop' 
                     ? 'space-y-4' 
-                    : 'grid grid-cols-1 md:grid-cols-3 gap-6'
+                    : desktopColumns === 4
+                      ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6'
+                      : 'grid grid-cols-1 md:grid-cols-3 gap-6'
                 }>
                   {MOCK_MATCHES.slice(0, itemCount).map((match) => 
                     renderMatchCard(match, layoutStyle === 'list' && device === 'desktop', false)
