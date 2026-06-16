@@ -1,12 +1,10 @@
-'use client';
-
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from 'convex/react';
 import { Clock, LocateFixed, MapPin, Plus, Search, Users } from 'lucide-react';
 import { api } from '@/convex/_generated/api';
 import { calculateDistanceKm, type Coordinates } from '@/lib/matches/geo';
-import { MATCH_DISTRICTS, MATCH_LEVEL_LABELS, type MatchLevel } from '@/lib/matches/constants';
+import { MATCH_LEVEL_LABELS, type MatchLevel } from '@/lib/matches/constants';
 
 const formatTimeRange = (start: number, end: number) => {
   const day = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(start));
@@ -19,10 +17,72 @@ export default function MatchesPage() {
   const moduleData = useQuery(api.admin.modules.getModuleByKey, { key: 'matches' });
   const settingsData = useQuery(api.admin.modules.listModuleSettings, { moduleKey: 'matches' });
   const [search, setSearch] = useState('');
-  const [district, setDistrict] = useState('');
   const [level, setLevel] = useState<'' | MatchLevel>('');
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [geoMessage, setGeoMessage] = useState('');
+
+  // Dynamic address configurations
+  const addressFormat = useMemo(() => {
+    const value = settingsData?.find((setting) => setting.settingKey === 'addressFormat')?.value;
+    return value === '2-level' ? '2-level' : '3-level';
+  }, [settingsData]);
+
+  const [provinceList, setProvinceList] = useState<{ code: string; name: string }[]>([]);
+  const [districtList, setDistrictList] = useState<{ code: string; name: string; parentCode: string }[]>([]);
+  
+  const [provinceCode, setProvinceCode] = useState('');
+  const [districtCode, setDistrictCode] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadAddressData = async () => {
+      try {
+        if (addressFormat === '2-level') {
+          const response = await fetch('/data/address-2-level.json');
+          const data = await response.json() as { name: string; code: number }[];
+          if (cancelled) return;
+          setProvinceList(data.map((p) => ({ code: String(p.code), name: p.name })));
+          setDistrictList([]);
+        } else {
+          const [provincesRes, districtsRes] = await Promise.all([
+            fetch('/data/address-provinces.json'),
+            fetch('/data/address-districts.json'),
+          ]);
+
+          const provinces = await provincesRes.json() as { id: string; name: string }[];
+          const districtsRaw = await districtsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
+
+          if (cancelled) return;
+          setProvinceList(provinces.map((p) => ({ code: p.id.padStart(2, '0'), name: p.name })));
+          setDistrictList(Object.values(districtsRaw).map((d) => ({
+            code: d.code,
+            name: d.name,
+            parentCode: d.parent_code,
+          })));
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    void loadAddressData();
+    return () => {
+      cancelled = true;
+    };
+  }, [addressFormat]);
+
+  const availableDistricts = useMemo(() => {
+    if (addressFormat !== '3-level') return [];
+    return districtList.filter((d) => d.parentCode === provinceCode);
+  }, [provinceCode, districtList, addressFormat]);
+
+  const resolvedDistrict = useMemo(() => {
+    if (addressFormat === '2-level') {
+      return provinceCode ? (provinceList.find(p => p.code === provinceCode)?.name || '') : '';
+    } else {
+      return districtCode ? (districtList.find(d => d.code === districtCode)?.name || '') : '';
+    }
+  }, [addressFormat, provinceCode, districtCode, provinceList, districtList]);
 
   const matchesPerPage = useMemo(() => {
     const value = settingsData?.find((setting) => setting.settingKey === 'matchesPerPage')?.value;
@@ -34,7 +94,7 @@ export default function MatchesPage() {
   }, [settingsData]);
 
   const matches = useQuery(api.matches.listPublic, {
-    district: district || undefined,
+    district: resolvedDistrict || undefined,
     levelRequired: level || undefined,
     limit: matchesPerPage,
     search: search.trim() || undefined,
@@ -62,7 +122,7 @@ export default function MatchesPage() {
   const requestLocation = () => {
     setGeoMessage('');
     if (!navigator.geolocation) {
-      setGeoMessage('Trình duyệt không hỗ trợ định vị. Hãy lọc theo Quận/Huyện.');
+      setGeoMessage('Trình duyệt không hỗ trợ định vị. Hãy lọc theo khu vực.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -73,7 +133,7 @@ export default function MatchesPage() {
         });
         setGeoMessage(`Đang lọc kèo trong bán kính ${defaultRadiusKm}km.`);
       },
-      () => setGeoMessage('Bạn đã từ chối định vị. Hãy dùng bộ lọc Quận/Huyện.'),
+      () => setGeoMessage('Bạn đã từ chối định vị. Hãy dùng bộ lọc khu vực.'),
       { enableHighAccuracy: true, timeout: 8000 }
     );
   };
@@ -112,11 +172,17 @@ export default function MatchesPage() {
               className="h-11 w-full rounded-xl border border-slate-200 pl-10 pr-3 text-sm outline-none focus:border-emerald-500"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select value={district} onChange={(e) => setDistrict(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm">
-              <option value="">Quận/Huyện</option>
-              {MATCH_DISTRICTS.map((item) => <option key={item} value={item}>{item}</option>)}
+          <div className={`grid gap-2 ${addressFormat === '3-level' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <select value={provinceCode} onChange={(e) => { setProvinceCode(e.target.value); setDistrictCode(''); }} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+              <option value="">Chọn Tỉnh/Thành</option>
+              {provinceList.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
             </select>
+            {addressFormat === '3-level' && (
+              <select value={districtCode} onChange={(e) => setDistrictCode(e.target.value)} disabled={!provinceCode} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm disabled:opacity-50">
+                <option value="">Chọn Quận/Huyện</option>
+                {availableDistricts.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+              </select>
+            )}
             <select value={level} onChange={(e) => setLevel(e.target.value as '' | MatchLevel)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm">
               <option value="">Trình độ</option>
               {Object.entries(MATCH_LEVEL_LABELS).map(([key, label]) => (

@@ -27,6 +27,17 @@ export const matchesModule = defineModuleWithRuntime({
         { value: 'host_approval', label: 'Chủ thớt duyệt' },
       ],
     },
+    {
+      key: 'addressFormat',
+      label: 'Cấu hình địa phương',
+      type: 'select',
+      default: '3-level',
+      group: 'general',
+      options: [
+        { value: '2-level', label: '2 cấp (Tỉnh/Phường)' },
+        { value: '3-level', label: '3 cấp (Tỉnh/Quận/Phường)' },
+      ],
+    },
     { key: 'allowGuestView', label: 'Cho khách xem kèo', type: 'toggle', default: true, group: 'general' },
   ],
 

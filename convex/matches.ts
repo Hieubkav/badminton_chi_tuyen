@@ -355,6 +355,13 @@ export const create = mutation({
     district: v.string(),
     locationName: v.string(),
     address: v.optional(v.string()),
+    provinceCode: v.optional(v.string()),
+    provinceName: v.optional(v.string()),
+    districtCode: v.optional(v.string()),
+    districtName: v.optional(v.string()),
+    wardCode: v.optional(v.string()),
+    wardName: v.optional(v.string()),
+    addressDetail: v.optional(v.string()),
     latitude: v.optional(v.number()),
     longitude: v.optional(v.number()),
     startTime: v.number(),
@@ -369,9 +376,9 @@ export const create = mutation({
 
     const title = args.title.trim();
     const locationName = args.locationName.trim();
-    const district = args.district.trim();
+    const district = (args.districtName || args.provinceName || args.district).trim();
     if (!title || !locationName || !district) {
-      throw new Error("Vui lòng nhập đủ tiêu đề, sân và quận/huyện");
+      throw new Error("Vui lòng nhập đủ tiêu đề, sân và khu vực (Quận/Huyện hoặc Tỉnh/Thành)");
     }
     if (args.maxPlayers < 1 || args.maxPlayers > 20) {
       throw new Error("Số người cần tuyển phải từ 1 đến 20");
@@ -392,6 +399,13 @@ export const create = mutation({
       locationName,
       address: trimOptional(args.address),
       district,
+      provinceCode: trimOptional(args.provinceCode),
+      provinceName: trimOptional(args.provinceName),
+      districtCode: trimOptional(args.districtCode),
+      districtName: trimOptional(args.districtName),
+      wardCode: trimOptional(args.wardCode),
+      wardName: trimOptional(args.wardName),
+      addressDetail: trimOptional(args.addressDetail),
       latitude: args.latitude,
       longitude: args.longitude,
       startTime: args.startTime,
