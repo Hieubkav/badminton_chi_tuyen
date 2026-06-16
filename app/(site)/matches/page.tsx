@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from 'convex/react';
