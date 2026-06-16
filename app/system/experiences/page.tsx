@@ -42,6 +42,7 @@ import type { HomepageSnapshotPayload } from '@/lib/homepage-snapshot/types';
 import type { SnapshotDemoBundle } from '@/components/modules/homepage/snapshot-demo-types';
 import { useI18n } from '../i18n/context';
 import { toast } from 'sonner';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 
 type ExperienceGroup = 'content' | 'commerce' | 'user' | 'ui' | null;
 
@@ -118,6 +119,7 @@ const iconMap: Record<string, React.ComponentType<{ size?: number; className?: s
   ShoppingCart,
   Ticket,
   User,
+  RacketIcon,
 };
 
 type GroupConfig = {

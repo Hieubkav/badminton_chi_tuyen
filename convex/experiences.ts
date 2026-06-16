@@ -191,6 +191,13 @@ export const systemExperiences: SystemExperience[] = [
     icon: "CalendarDays",
     title: "Đặt lịch",
   },
+  {
+    description: "Cấu hình trải nghiệm hiển thị danh sách kèo đấu, chi phí, trình độ, khoảng cách.",
+    group: "ui",
+    href: "/system/experiences/matches",
+    icon: "RacketIcon",
+    title: "Trải nghiệm Ghép kèo",
+  },
 ];
 
 const groupValidator = v.union(
