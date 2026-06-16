@@ -817,3 +817,27 @@ export function useErrorPagesConfig(): ErrorPagesExperienceConfig {
 
   return useMemo(() => parseErrorPagesConfig(experienceSetting?.value), [experienceSetting?.value]);
 }
+
+export type MatchesConfig = {
+  showLevel: boolean;
+  showPrice: boolean;
+  showDistance: boolean;
+  showHostRating: boolean;
+  layoutStyle: 'grid' | 'list';
+};
+
+export function useMatchesConfig(): MatchesConfig {
+  const experienceSetting = useQuery(api.settings.getByKey, { key: 'matches_ui' });
+
+  return useMemo(() => {
+    const raw = experienceSetting?.value as Partial<MatchesConfig> | undefined;
+    return {
+      showLevel: raw?.showLevel ?? true,
+      showPrice: raw?.showPrice ?? true,
+      showDistance: raw?.showDistance ?? true,
+      showHostRating: raw?.showHostRating ?? true,
+      layoutStyle: raw?.layoutStyle ?? 'grid',
+    };
+  }, [experienceSetting?.value]);
+}
+

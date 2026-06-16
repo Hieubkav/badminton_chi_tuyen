@@ -34,6 +34,7 @@ export const HOME_COMPONENT_BASE_TYPES: HomeComponentBaseType[] = [
   { description: 'Voucher khuyến mãi với CTA dẫn tới ưu đãi', label: 'Voucher khuyến mãi', route: 'voucher-promotions', value: 'VoucherPromotions', position: 20 },
   { description: 'Banner khuyến mãi với đếm ngược thời gian', label: 'Khuyến mãi / Countdown', route: 'countdown', value: 'Countdown', position: 21 },
   { description: 'Popup linh hoạt cho thông báo, khuyến mãi, xác nhận hoặc thu lead', label: 'Popup', route: 'popup', value: 'Popup', singleton: true, recommended: true, position: 22 },
+  { description: 'Danh sách kèo ghép cầu lông nổi bật', label: 'Ghép kèo Cầu lông', route: 'badminton-matches', value: 'BadmintonMatches', position: 22 },
   { description: 'Hỏi đáp', label: 'Câu hỏi thường gặp', route: 'faq', value: 'FAQ', recommended: true, position: 23 },
   { description: 'Giới thiệu ngắn gọn', label: 'Về chúng tôi', route: 'about', value: 'About', recommended: true, position: 24 },
   { description: 'Giới thiệu đội ngũ với ảnh, chức vụ, social links', label: 'Đội ngũ', route: 'team', value: 'Team', position: 25 },

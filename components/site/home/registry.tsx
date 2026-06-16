@@ -82,6 +82,10 @@ const VideoRuntimeSection = dynamic(
   () => import('./sections/VideoRuntimeSection').then((mod) => ({ default: mod.VideoRuntimeSection })),
   { loading: () => null }
 );
+const BadmintonMatchesSection = dynamic(
+  () => import('./sections/BadmintonMatchesSection').then((mod) => ({ default: mod.BadmintonMatchesSection })),
+  { loading: () => null }
+);
 
 // SSR disabled: các component này cần browser API ngay khi mount
 // (SpeedDial: position:fixed viewport, Popup: overlay, Countdown: window timer, Career: lazy form)
@@ -104,6 +108,7 @@ const SpeedDialSection = dynamic(
 
 export const homeComponentRegistry: Record<string, ComponentType<any>> = {
   About: AboutSection,
+  BadmintonMatches: BadmintonMatchesSection,
   Blog: BlogSection,
   Benefits: BenefitsRuntimeSection,
   Career: CareerSection,

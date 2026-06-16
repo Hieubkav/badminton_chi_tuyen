@@ -9,7 +9,7 @@ import { api } from '@/convex/_generated/api';
 import {
   AlertCircle, Award, Briefcase, Check, FileText, FolderTree,
   Grid, HelpCircle, Image as ImageIcon, LayoutTemplate, MessageSquare, MousePointerClick,
-  Package, Phone, ShoppingBag, Star, Tag, UserCircle, User as UserIcon, Users, Zap
+  Package, Phone, ShoppingBag, Star, Tag, UserCircle, User as UserIcon, Users, Zap, Swords
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, Label } from '../../components/ui';
 import { CopyableInput } from '../../components/CopyTextButton';
@@ -25,6 +25,7 @@ import type { FontOverrideState } from '../_shared/lib/typeFontOverride';
 
 const ICON_MAP: Record<string, typeof LayoutTemplate> = {
   About: UserIcon,
+  BadmintonMatches: Swords,
   Benefits: Check,
   Blog: FileText,
   Career: Users,

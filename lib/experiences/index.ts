@@ -37,6 +37,8 @@ export {
   useSearchFilterConfig,
   useServicesListConfig,
   useWishlistConfig,
+  useMatchesConfig,
+  type MatchesConfig,
 } from './useSiteConfig';
 export { useCartAvailable } from './useCartAvailable';
 export {

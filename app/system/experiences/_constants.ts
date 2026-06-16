@@ -15,6 +15,7 @@ import {
   Ticket,
   User,
   Search,
+  Swords,
 } from 'lucide-react';
 
 export type SystemExperience = {
@@ -162,5 +163,11 @@ export const systemExperiences: SystemExperience[] = [
     href: '/system/experiences/search-filter',
     icon: Search,
     title: 'Tìm kiếm & Bộ lọc',
+  },
+  {
+    description: 'Cấu hình trải nghiệm hiển thị danh sách kèo đấu, chi phí, trình độ, khoảng cách.',
+    href: '/system/experiences/matches',
+    icon: Swords,
+    title: 'Trải nghiệm Ghép kèo',
   },
 ];
