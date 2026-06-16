@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { api } from '@/convex/_generated/api';
 import { useCustomerAuth } from '@/app/(site)/auth/context';
 import { MATCH_LEVEL_LABELS, type MatchLevel } from '@/lib/matches/constants';
+import { useBrandColor } from '@/components/site/hooks';
 
 const toTimestamp = (value: string) => new Date(value).getTime();
 
@@ -49,6 +50,7 @@ function SearchableSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+  const brandColor = useBrandColor();
 
   const selectedName = useMemo(() => {
     return options.find(opt => opt.code === value)?.name || '';
@@ -92,37 +94,38 @@ function SearchableSelect({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex h-12 w-full items-center justify-between rounded-xl border px-4 text-sm outline-none transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-left
-          ${isOpen 
-            ? 'border-emerald-500 bg-white ring-2 ring-emerald-500/10 shadow-sm' 
-            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/30'
-          }`}
+        style={{
+          borderColor: isOpen ? brandColor : undefined,
+          boxShadow: isOpen ? `0 0 0 1px ${brandColor}` : undefined
+        }}
+        className={`flex h-10 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-xs outline-none transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed text-left hover:bg-slate-50/50`}
       >
         <span className={selectedName ? "text-slate-800 font-medium" : "text-slate-400"}>
           {selectedName || placeholder}
         </span>
         <ChevronDown 
-          size={16} 
-          className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-emerald-600' : ''}`}
+          size={14} 
+          style={{ color: isOpen ? brandColor : undefined }}
+          className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute z-30 mt-2 w-full rounded-2xl border border-slate-100 bg-white p-2.5 shadow-xl shadow-slate-100/70 max-h-80 flex flex-col animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="relative mb-2 shrink-0">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <div className="absolute z-30 mt-1.5 w-full rounded-md border border-slate-200 bg-white p-1.5 shadow-md max-h-72 flex flex-col animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="relative mb-1.5 shrink-0">
+            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm kiếm nhanh..."
-              className="h-10 w-full rounded-xl border border-slate-150 pl-9 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 transition-all bg-slate-50/50 placeholder-slate-400"
+              className="h-8 w-full rounded-md border border-slate-200 pl-8 pr-2.5 text-xs outline-none focus:border-slate-400 transition-all bg-slate-50/30 placeholder-slate-400"
               autoFocus
             />
           </div>
-          <div className="overflow-y-auto flex-1 max-h-48 pr-1 space-y-0.5 scrollbar-thin scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-350 scrollbar-track-transparent">
+          <div className="overflow-y-auto flex-1 max-h-44 pr-0.5 space-y-0.5 scrollbar-thin scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-350 scrollbar-track-transparent">
             {filteredOptions.length === 0 ? (
-              <div className="text-center py-6 text-sm text-slate-400">Không tìm thấy kết quả</div>
+              <div className="text-center py-4 text-xs text-slate-400">Không tìm thấy kết quả</div>
             ) : (
               filteredOptions.map((opt) => {
                 const isSelected = opt.code === value;
@@ -131,14 +134,18 @@ function SearchableSelect({
                     key={opt.code}
                     type="button"
                     onClick={() => handleSelect(opt.code)}
-                    className={`flex items-center justify-between w-full text-left px-3 py-2.5 text-sm rounded-lg transition-all ${
+                    style={{
+                      backgroundColor: isSelected ? `${brandColor}09` : undefined,
+                      color: isSelected ? brandColor : undefined
+                    }}
+                    className={`flex items-center justify-between w-full text-left px-2.5 py-1.5 text-xs rounded transition-all ${
                       isSelected 
-                        ? 'bg-emerald-50 text-emerald-700 font-semibold shadow-sm' 
-                        : 'hover:bg-slate-50 text-slate-650 hover:text-slate-900'
+                        ? 'font-semibold' 
+                        : 'hover:bg-slate-50 text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <span>{opt.name}</span>
-                    {isSelected && <Check size={14} className="text-emerald-600 stroke-[2.5]" />}
+                    {isSelected && <Check size={12} className="stroke-[2.5]" style={{ color: brandColor }} />}
                   </button>
                 );
               })
@@ -152,6 +159,7 @@ function SearchableSelect({
 
 export default function CreateMatchPage() {
   const router = useRouter();
+  const brandColor = useBrandColor();
   const moduleData = useQuery(api.admin.modules.getModuleByKey, { key: 'matches' });
   const settingsData = useQuery(api.admin.modules.listModuleSettings, { moduleKey: 'matches' });
   const { isAuthenticated, isLoading, token } = useCustomerAuth();
@@ -393,43 +401,43 @@ export default function CreateMatchPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 pb-16">
-      <Link href="/matches" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-emerald-700">
-        <ArrowLeft size={16} /> Quay lại
+    <div className="max-w-2xl mx-auto px-4 py-6 pb-12">
+      <Link href="/matches" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:opacity-85 transition-opacity">
+        <ArrowLeft size={14} /> Quay lại
       </Link>
 
-      <div className="mt-6">
-        <h1 className="text-3xl font-extrabold text-slate-950 tracking-tight">Tạo kèo mới</h1>
-        <p className="mt-2 text-slate-500">Điền thông tin ngắn gọn để tìm vãng lai đúng trình độ.</p>
+      <div className="mt-5">
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight">Tạo kèo mới</h1>
+        <p className="mt-1 text-xs text-slate-500">Điền thông tin ngắn gọn để tìm vãng lai đúng trình độ.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-6 rounded-3xl border border-slate-100 bg-white p-8 md:p-10 shadow-md">
-        <div className="space-y-2">
-          <label className="text-sm font-semibold text-slate-700">Tiêu đề buổi giao lưu</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Cần tuyển 2 vãng lai giao lưu tối nay" className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-500 transition-colors" />
+      <form onSubmit={handleSubmit} className="mt-5 space-y-5 rounded-lg border border-slate-200 bg-white p-5 md:p-6 shadow-sm">
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-slate-700">Tiêu đề buổi giao lưu</label>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Cần tuyển 2 vãng lai giao lưu tối nay" className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all placeholder:text-slate-400" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Trình độ yêu cầu</label>
-            <select value={levelRequired} onChange={(e) => setLevelRequired(e.target.value as MatchLevel)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none focus:border-emerald-500 transition-colors">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-700">Trình độ yêu cầu</label>
+            <select value={levelRequired} onChange={(e) => setLevelRequired(e.target.value as MatchLevel)} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all">
               {Object.entries(MATCH_LEVEL_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>{label}</option>
               ))}
             </select>
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Tên sân cụ thể</label>
-            <input value={locationName} onChange={(e) => setLocationName(e.target.value)} required placeholder="Sân cầu lông K3" className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-500 transition-colors" />
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-700">Tên sân cụ thể</label>
+            <input value={locationName} onChange={(e) => setLocationName(e.target.value)} required placeholder="Sân cầu lông K3" className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all placeholder:text-slate-400" />
           </div>
         </div>
 
-        <div className="space-y-5 rounded-2xl bg-slate-50 p-6 border border-slate-100/85">
-          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Địa chỉ sân đấu</div>
+        <div className="space-y-3.5 rounded-md bg-slate-50/50 p-4 border border-slate-200/60">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Địa chỉ sân đấu</div>
           
-          <div className={`grid gap-6 ${addressFormat === '3-level' ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-2'}`}>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-650">Tỉnh/Thành phố</label>
+          <div className={`grid gap-4 ${addressFormat === '3-level' ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-2'}`}>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-600">Tỉnh/Thành phố</label>
               <SearchableSelect
                 value={provinceCode}
                 onChange={handleProvinceChange}
@@ -439,8 +447,8 @@ export default function CreateMatchPage() {
             </div>
 
             {addressFormat === '3-level' && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-650">Quận/Huyện</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-600">Quận/Huyện</label>
                 <SearchableSelect
                   value={districtCode}
                   onChange={handleDistrictChange}
@@ -451,8 +459,8 @@ export default function CreateMatchPage() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-655">Phường/Xã</label>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-600">Phường/Xã</label>
               <SearchableSelect
                 value={wardCode}
                 onChange={handleWardChange}
@@ -463,43 +471,53 @@ export default function CreateMatchPage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-650">Địa chỉ chi tiết (Số nhà, tên đường...)</label>
-            <input value={addressDetail} onChange={(e) => setAddressDetail(e.target.value)} required placeholder="Ví dụ: Số 10, Đường số 5" className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-500 bg-white transition-colors" />
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-600">Địa chỉ chi tiết (Số nhà, tên đường...)</label>
+            <input value={addressDetail} onChange={(e) => setAddressDetail(e.target.value)} required placeholder="Ví dụ: Số 10, Đường số 5" className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all bg-white placeholder:text-slate-400" />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Giờ bắt đầu</label>
-            <input type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} required className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-500 animate-none transition-colors" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-700">Giờ bắt đầu</label>
+            <input type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} required className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all" />
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Giờ kết thúc</label>
-            <input type="datetime-local" value={endTime} onChange={(e) => setEndTime(e.target.value)} required className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-500 transition-colors" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Số người cần tuyển</label>
-            <input type="number" min={1} max={20} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))} required className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-500 transition-colors" />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Chi phí / người</label>
-            <input type="number" min={0} step={1000} value={pricePerPlayer} onChange={(e) => setPricePerPlayer(Number(e.target.value))} required className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-emerald-500 transition-colors" />
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-700">Giờ kết thúc</label>
+            <input type="datetime-local" value={endTime} onChange={(e) => setEndTime(e.target.value)} required className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all" />
           </div>
         </div>
 
-        <div className="pt-2">
-          <button type="button" onClick={useCurrentLocation} className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition-colors">
-            <LocateFixed size={14} /> Gán vị trí bản đồ hiện tại của tôi
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-700">Số người cần tuyển</label>
+            <input type="number" min={1} max={20} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))} required className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-700">Chi phí / người</label>
+            <input type="number" min={0} step={1000} value={pricePerPlayer} onChange={(e) => setPricePerPlayer(Number(e.target.value))} required className="h-10 w-full rounded-md border border-slate-200 px-3.5 text-xs outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 transition-all" />
+          </div>
+        </div>
+
+        <div className="pt-1">
+          <button 
+            type="button" 
+            onClick={useCurrentLocation} 
+            style={{ color: brandColor }}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold hover:opacity-80 transition-opacity"
+          >
+            <LocateFixed size={12} /> Gán vị trí bản đồ hiện tại của tôi
           </button>
-          {geoMessage && <p className="mt-1 text-xs text-slate-500">{geoMessage}</p>}
+          {geoMessage && <p className="mt-1 text-[10px] text-slate-500">{geoMessage}</p>}
         </div>
 
-        <button type="submit" disabled={isSubmitting} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 font-bold text-white transition-all hover:bg-emerald-700 disabled:opacity-50 shadow-lg shadow-emerald-600/10 hover:shadow-xl hover:shadow-emerald-600/20">
-          {isSubmitting && <Loader2 size={16} className="animate-spin" />}
+        <button 
+          type="submit" 
+          disabled={isSubmitting} 
+          style={{ backgroundColor: brandColor }}
+          className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-md font-semibold text-xs text-white transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-50 shadow-sm"
+        >
+          {isSubmitting && <Loader2 size={14} className="animate-spin" />}
           Đăng kèo
         </button>
       </form>
