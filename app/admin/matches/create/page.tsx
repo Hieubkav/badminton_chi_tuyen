@@ -34,14 +34,20 @@ function MatchCreateContent() {
 
   const [provinceList, setProvinceList] = useState<{ code: string; name: string }[]>([]);
   const [districtList, setDistrictList] = useState<{ code: string; name: string; parentCode: string }[]>([]);
+  const [wardList, setWardList] = useState<{ code: string; name: string; parentCode: string }[]>([]);
+  const [twoLevelData, setTwoLevelData] = useState<any[]>([]);
 
   // Form states
   const [hostId, setHostId] = useState('');
   const [title, setTitle] = useState('');
   const [locationName, setLocationName] = useState('');
-  const [address, setAddress] = useState('');
+  const [addressDetail, setAddressDetail] = useState('');
   const [provinceCode, setProvinceCode] = useState('');
+  const [provinceName, setProvinceName] = useState('');
   const [districtCode, setDistrictCode] = useState('');
+  const [districtName, setDistrictName] = useState('');
+  const [wardCode, setWardCode] = useState('');
+  const [wardName, setWardName] = useState('');
   const [levelRequired, setLevelRequired] = useState<MatchLevel>('all');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -55,18 +61,22 @@ function MatchCreateContent() {
       try {
         if (addressFormat === '2-level') {
           const response = await fetch('/data/address-2-level.json');
-          const data = await response.json() as { name: string; code: number }[];
+          const data = await response.json() as any[];
           if (cancelled) return;
+          setTwoLevelData(data);
           setProvinceList(data.map((p) => ({ code: String(p.code), name: p.name })));
           setDistrictList([]);
+          setWardList([]);
         } else {
-          const [provincesRes, districtsRes] = await Promise.all([
+          const [provincesRes, districtsRes, wardsRes] = await Promise.all([
             fetch('/data/address-provinces.json'),
             fetch('/data/address-districts.json'),
+            fetch('/data/address-wards.json'),
           ]);
 
           const provinces = await provincesRes.json() as { id: string; name: string }[];
           const districtsRaw = await districtsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
+          const wardsRaw = await wardsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
 
           if (cancelled) return;
           setProvinceList(provinces.map((p) => ({ code: p.id.padStart(2, '0'), name: p.name })));
@@ -75,9 +85,16 @@ function MatchCreateContent() {
             name: d.name,
             parentCode: d.parent_code,
           })));
+          setWardList(Object.values(wardsRaw).map((w) => ({
+            code: w.code,
+            name: w.name,
+            parentCode: w.parent_code,
+          })));
+          setTwoLevelData([]);
         }
       } catch (error) {
         console.error(error);
+        toast.error('Không thể tải dữ liệu địa chính.');
       }
     };
 
@@ -107,10 +124,48 @@ function MatchCreateContent() {
     setEndTime(toStr(after2h));
   }, []);
 
+  const handleProvinceChange = (code: string) => {
+    const name = provinceList.find((p) => p.code === code)?.name ?? '';
+    setProvinceCode(code);
+    setProvinceName(name);
+    setDistrictCode('');
+    setDistrictName('');
+    setWardCode('');
+    setWardName('');
+  };
+
+  const handleDistrictChange = (code: string) => {
+    const name = districtList.find((d) => d.code === code)?.name ?? '';
+    setDistrictCode(code);
+    setDistrictName(name);
+    setWardCode('');
+    setWardName('');
+  };
+
+  const handleWardChange = (code: string) => {
+    let name = '';
+    if (addressFormat === '2-level') {
+      const activeProv = twoLevelData.find((p) => String(p.code) === provinceCode);
+      name = activeProv?.wards.find((w: any) => String(w.code) === String(code))?.name ?? '';
+    } else {
+      name = wardList.find((w) => w.code === code)?.name ?? '';
+    }
+    setWardCode(code);
+    setWardName(name);
+  };
+
   const availableDistricts = useMemo(() => {
     if (addressFormat !== '3-level') return [];
     return districtList.filter((d) => d.parentCode === provinceCode);
   }, [provinceCode, districtList, addressFormat]);
+
+  const availableWards = useMemo(() => {
+    if (addressFormat === '2-level') {
+      const activeProv = twoLevelData.find((p) => String(p.code) === provinceCode);
+      return activeProv?.wards.map((w: any) => ({ code: String(w.code), name: w.name })) ?? [];
+    }
+    return wardList.filter((w) => w.parentCode === districtCode);
+  }, [provinceCode, districtCode, wardList, twoLevelData, addressFormat]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,17 +194,31 @@ function MatchCreateContent() {
       return;
     }
 
-    const selectedProvince = provinceList.find(p => p.code === provinceCode);
-    const selectedDistrict = districtList.find(d => d.code === districtCode);
-
-    const provinceName = selectedProvince?.name || '';
-    const districtName = selectedDistrict?.name || '';
-    const district = addressFormat === '2-level' ? provinceName : districtName;
-
-    if (!district) {
-      toast.error('Vui lòng chọn khu vực (Quận/Huyện hoặc Tỉnh/Thành)');
+    if (!provinceCode) {
+      toast.error('Vui lòng chọn Tỉnh/Thành phố');
       return;
     }
+    if (addressFormat === '3-level' && !districtCode) {
+      toast.error('Vui lòng chọn Quận/Huyện');
+      return;
+    }
+    if (!wardCode) {
+      toast.error('Vui lòng chọn Phường/Xã');
+      return;
+    }
+    if (!addressDetail.trim()) {
+      toast.error('Vui lòng nhập địa chỉ chi tiết');
+      return;
+    }
+
+    const parts = [
+      addressDetail.trim(),
+      wardName,
+      addressFormat === '3-level' ? districtName : null,
+      provinceName,
+    ].filter(Boolean);
+    const finalAddress = parts.join(', ');
+    const district = addressFormat === '3-level' ? districtName : provinceName;
 
     setIsSubmitting(true);
     try {
@@ -157,12 +226,15 @@ function MatchCreateContent() {
         hostId: hostId as any,
         title,
         locationName,
-        address: address || undefined,
+        address: finalAddress,
         district,
         provinceCode: provinceCode || undefined,
         provinceName: provinceName || undefined,
-        districtCode: districtCode || undefined,
-        districtName: districtName || undefined,
+        districtCode: addressFormat === '3-level' ? districtCode : undefined,
+        districtName: addressFormat === '3-level' ? districtName : undefined,
+        wardCode: wardCode || undefined,
+        wardName: wardName || undefined,
+        addressDetail: addressDetail.trim(),
         startTime: startTimestamp,
         endTime: endTimestamp,
         maxPlayers,
@@ -252,21 +324,11 @@ function MatchCreateContent() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="address">Địa chỉ chi tiết</Label>
-                <Input
-                  id="address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Ví dụ: 285 Cách Mạng Tháng Tám"
-                />
-              </div>
-
-              <div className="space-y-2">
                 <Label htmlFor="provinceCode">Tỉnh/Thành <span className="text-red-500">*</span></Label>
                 <select
                   id="provinceCode"
                   value={provinceCode}
-                  onChange={(e) => { setProvinceCode(e.target.value); setDistrictCode(''); }}
+                  onChange={(e) => handleProvinceChange(e.target.value)}
                   className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-background placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   required
                 >
@@ -283,7 +345,7 @@ function MatchCreateContent() {
                   <select
                     id="districtCode"
                     value={districtCode}
-                    onChange={(e) => setDistrictCode(e.target.value)}
+                    onChange={(e) => handleDistrictChange(e.target.value)}
                     disabled={!provinceCode}
                     className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-background placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     required
@@ -295,6 +357,34 @@ function MatchCreateContent() {
                   </select>
                 </div>
               )}
+
+              <div className="space-y-2">
+                <Label htmlFor="wardCode">Phường/Xã <span className="text-red-500">*</span></Label>
+                <select
+                  id="wardCode"
+                  value={wardCode}
+                  onChange={(e) => handleWardChange(e.target.value)}
+                  disabled={addressFormat === '3-level' ? !districtCode : !provinceCode}
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-background placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  required
+                >
+                  <option value="">-- Chọn Phường/Xã --</option>
+                  {availableWards.map((item: any) => (
+                    <option key={item.code} value={item.code}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="addressDetail">Địa chỉ chi tiết (số nhà, tên đường) <span className="text-red-500">*</span></Label>
+                <Input
+                  id="addressDetail"
+                  value={addressDetail}
+                  onChange={(e) => setAddressDetail(e.target.value)}
+                  placeholder="Ví dụ: 285 Cách Mạng Tháng Tám"
+                  required
+                />
+              </div>
 
               <div className="space-y-2">
                 <Label htmlFor="levelRequired">Trình độ yêu cầu</Label>
