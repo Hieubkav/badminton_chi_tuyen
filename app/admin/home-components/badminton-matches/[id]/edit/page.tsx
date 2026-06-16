@@ -804,6 +804,12 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
                         <LocateFixed className="w-3.5 h-3.5" />
                         <span>Định vị gần tôi</span>
                       </div>
+                      <div
+                        className="h-9 inline-flex items-center justify-center gap-1 px-3.5 rounded-lg border text-xs font-semibold text-slate-500 transition-colors shrink-0 cursor-pointer"
+                        style={{ borderColor: tokens.cardBorder }}
+                      >
+                        <span>Xóa bộ lọc</span>
+                      </div>
                     </div>
                     <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
                       {showLocationFilters && (

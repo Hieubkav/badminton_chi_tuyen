@@ -146,6 +146,26 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
     );
   };
 
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    level ||
+    provinceCode ||
+    districtCode ||
+    wardCode ||
+    coords
+  );
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setLevel('');
+    setProvinceCode('');
+    setDistrictCode('');
+    setWardCode('');
+    setCoords(null);
+    setGeoMessage('');
+  };
+
+
   useEffect(() => {
     let cancelled = false;
 
@@ -440,6 +460,16 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
                   <LocateFixed className="w-3.5 h-3.5" />
                   <span>Định vị gần tôi</span>
                 </button>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="h-9 inline-flex items-center justify-center gap-1 px-3.5 rounded-lg border text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-[#f5f5f7] dark:hover:bg-slate-900 transition-colors shrink-0"
+                    style={{ borderColor: tokens.cardBorder }}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
               </div>
               <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
                 {showLocationFilters && (
