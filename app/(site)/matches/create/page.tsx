@@ -41,6 +41,72 @@ interface AddressItem {
   parentCode?: string;
 }
 
+type ReverseGeocodeAddress = {
+  house_number?: string;
+  road?: string;
+  suburb?: string;
+  quarter?: string;
+  neighbourhood?: string;
+  village?: string;
+  hamlet?: string;
+  ward?: string;
+  city_district?: string;
+  district?: string;
+  county?: string;
+  municipality?: string;
+  town?: string;
+  city?: string;
+  province?: string;
+  state?: string;
+  region?: string;
+};
+
+type ReverseGeocodeResult = {
+  address?: ReverseGeocodeAddress;
+  display_name?: string;
+};
+
+const removeAccents = (str: string) => str
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/đ/g, "d")
+  .replace(/Đ/g, "D");
+
+const normalizeAddressName = (value?: string) => {
+  if (!value) return '';
+  return removeAccents(value)
+    .toLowerCase()
+    .replace(/\b(thanh pho|tp\.?|tinh|quan|huyen|thi xa|thi tran|phuong|xa)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+};
+
+const findUniqueAddressMatch = (items: AddressItem[], names: (string | undefined)[]) => {
+  const normalizedNames = names.map(normalizeAddressName).filter(Boolean);
+  if (normalizedNames.length === 0) return undefined;
+
+  const matches = items.filter((item) => {
+    const normalizedItem = normalizeAddressName(item.name);
+    return normalizedNames.some((name) => normalizedItem === name || normalizedItem.includes(name) || name.includes(normalizedItem));
+  });
+  const uniqueCodes = [...new Set(matches.map((item) => item.code))];
+  return uniqueCodes.length === 1 ? matches.find((item) => item.code === uniqueCodes[0]) : undefined;
+};
+
+const reverseGeocode = async (latitude: number, longitude: number): Promise<ReverseGeocodeResult | null> => {
+  const url = new URL('https://nominatim.openstreetmap.org/reverse');
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('addressdetails', '1');
+  url.searchParams.set('accept-language', 'vi');
+  url.searchParams.set('lat', String(latitude));
+  url.searchParams.set('lon', String(longitude));
+
+  const response = await fetch(url.toString());
+  if (!response.ok) return null;
+  return await response.json() as ReverseGeocodeResult;
+};
+
 function SearchableSelect({ 
   value, 
   onChange, 
@@ -72,14 +138,6 @@ function SearchableSelect({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  const removeAccents = (str: string) => {
-    return str
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "D");
-  };
 
   const filteredOptions = useMemo(() => {
     const cleanSearch = removeAccents(search.trim().toLowerCase());
@@ -182,6 +240,7 @@ export default function CreateMatchPage() {
   const [latitude, setLatitude] = useState<number | undefined>();
   const [longitude, setLongitude] = useState<number | undefined>();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
   const [geoMessage, setGeoMessage] = useState('');
 
   // Dynamic address configuration
@@ -302,21 +361,101 @@ export default function CreateMatchPage() {
     return wardList.filter((w) => w.parentCode === districtCode);
   }, [provinceCode, districtCode, wardList, twoLevelData, addressFormat]);
 
-  const useCurrentLocation = () => {
+  const applyGeocodedAddress = (result: ReverseGeocodeResult | null) => {
+    const address = result?.address;
+    if (!address) {
+      setGeoMessage('Đã lưu vị trí bản đồ. Chưa tự nhận diện được địa chỉ, vui lòng chọn thủ công.');
+      return;
+    }
+
+    const provinceCandidates = [address.state, address.province, address.city, address.region];
+    const districtCandidates = [address.county, address.city_district, address.district, address.municipality, address.town];
+    const wardCandidates = [address.ward, address.suburb, address.quarter, address.neighbourhood, address.village, address.hamlet];
+    const matchedProvince = findUniqueAddressMatch(provinceList, provinceCandidates);
+    if (!matchedProvince) {
+      setGeoMessage('Đã lưu vị trí bản đồ. Chưa khớp được tỉnh/thành, vui lòng chọn thủ công.');
+      return;
+    }
+
+    setProvinceCode(matchedProvince.code);
+    setProvinceName(matchedProvince.name);
+    setDistrictCode('');
+    setDistrictName('');
+    setWardCode('');
+    setWardName('');
+
+    const detail = [address.house_number, address.road].filter(Boolean).join(' ');
+    if (detail && !addressDetail.trim()) {
+      setAddressDetail(detail);
+    }
+
+    if (addressFormat === '2-level') {
+      const activeProvince = twoLevelData.find((province) => String(province.code) === matchedProvince.code);
+      const matchedWard = findUniqueAddressMatch(
+        activeProvince?.wards.map((ward) => ({ code: String(ward.code), name: ward.name })) ?? [],
+        [...wardCandidates, ...districtCandidates]
+      );
+      if (matchedWard) {
+        setWardCode(matchedWard.code);
+        setWardName(matchedWard.name);
+        setGeoMessage('Đã gợi ý tỉnh/thành và phường/xã từ GPS. Vui lòng kiểm tra lại trước khi đăng.');
+        return;
+      }
+
+      setGeoMessage('Đã gợi ý tỉnh/thành từ GPS. Chưa khớp chắc phường/xã, vui lòng chọn thủ công.');
+      return;
+    }
+
+    const matchedDistrict = findUniqueAddressMatch(
+      districtList.filter((district) => district.parentCode === matchedProvince.code),
+      districtCandidates
+    );
+    if (!matchedDistrict) {
+      setGeoMessage('Đã gợi ý tỉnh/thành từ GPS. Chưa khớp chắc quận/huyện, vui lòng chọn thủ công.');
+      return;
+    }
+
+    setDistrictCode(matchedDistrict.code);
+    setDistrictName(matchedDistrict.name);
+
+    const matchedWard = findUniqueAddressMatch(
+      wardList.filter((ward) => ward.parentCode === matchedDistrict.code),
+      wardCandidates
+    );
+    if (!matchedWard) {
+      setGeoMessage('Đã gợi ý tỉnh/thành và quận/huyện từ GPS. Chưa khớp chắc phường/xã, vui lòng chọn thủ công.');
+      return;
+    }
+
+    setWardCode(matchedWard.code);
+    setWardName(matchedWard.name);
+    setGeoMessage('Đã gợi ý tỉnh/thành, quận/huyện và phường/xã từ GPS. Vui lòng kiểm tra lại trước khi đăng.');
+  };
+
+  const useCurrentLocation = async () => {
     setGeoMessage('');
     if (!navigator.geolocation) {
       setGeoMessage('Trình duyệt không hỗ trợ định vị.');
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLatitude(position.coords.latitude);
-        setLongitude(position.coords.longitude);
-        setGeoMessage('Đã lưu vị trí hiện tại cho kèo.');
-      },
-      () => setGeoMessage('Không lấy được vị trí. Kèo vẫn có thể đăng bằng cách nhập địa điểm.'),
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+    setIsLocating(true);
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 8000 });
+      });
+      const nextLatitude = position.coords.latitude;
+      const nextLongitude = position.coords.longitude;
+      setLatitude(nextLatitude);
+      setLongitude(nextLongitude);
+      setGeoMessage('Đã lấy GPS, đang gợi ý địa chỉ...');
+
+      const result = await reverseGeocode(nextLatitude, nextLongitude);
+      applyGeocodedAddress(result);
+    } catch {
+      setGeoMessage('Không lấy được vị trí. Bạn vẫn có thể chọn địa chỉ thủ công.');
+    } finally {
+      setIsLocating(false);
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -533,10 +672,12 @@ export default function CreateMatchPage() {
           <button 
             type="button" 
             onClick={useCurrentLocation} 
+            disabled={isLocating}
             style={{ color: brandColor }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold hover:opacity-80 transition-opacity"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <LocateFixed size={12} /> Gán vị trí bản đồ hiện tại của tôi
+            {isLocating ? <Loader2 size={12} className="animate-spin" /> : <LocateFixed size={12} />}
+            {isLocating ? 'Đang lấy GPS...' : 'Dùng GPS gợi ý địa chỉ'}
           </button>
           {geoMessage && <p className="mt-1 text-[10px] text-slate-500">{geoMessage}</p>}
         </div>
