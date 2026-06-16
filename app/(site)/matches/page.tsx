@@ -44,11 +44,35 @@ export default function MatchesPage() {
     return value === '2-level' ? '2-level' : '3-level';
   }, [settingsData]);
 
-  const [provinceList, setProvinceList] = useState<{ code: string; name: string }[]>([]);
-  const [districtList, setDistrictList] = useState<{ code: string; name: string; parentCode: string }[]>([]);
+  interface TwoLevelProvince {
+    code: number;
+    name: string;
+    codename: string;
+    division_type: string;
+    phone_code: number;
+    wards: {
+      name: string;
+      code: number;
+      codename: string;
+      division_type: string;
+      short_codename: string;
+    }[];
+  }
+
+  interface AddressItem {
+    code: string;
+    name: string;
+    parentCode?: string;
+  }
+
+  const [provinceList, setProvinceList] = useState<AddressItem[]>([]);
+  const [districtList, setDistrictList] = useState<AddressItem[]>([]);
+  const [wardList, setWardList] = useState<AddressItem[]>([]);
+  const [twoLevelData, setTwoLevelData] = useState<TwoLevelProvince[]>([]);
   
   const [provinceCode, setProvinceCode] = useState('');
   const [districtCode, setDistrictCode] = useState('');
+  const [wardCode, setWardCode] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -56,18 +80,22 @@ export default function MatchesPage() {
       try {
         if (addressFormat === '2-level') {
           const response = await fetch('/data/address-2-level.json');
-          const data = await response.json() as { name: string; code: number }[];
+          const data = await response.json() as TwoLevelProvince[];
           if (cancelled) return;
+          setTwoLevelData(data);
           setProvinceList(data.map((p) => ({ code: String(p.code), name: p.name })));
           setDistrictList([]);
+          setWardList([]);
         } else {
-          const [provincesRes, districtsRes] = await Promise.all([
+          const [provincesRes, districtsRes, wardsRes] = await Promise.all([
             fetch('/data/address-provinces.json'),
             fetch('/data/address-districts.json'),
+            fetch('/data/address-wards.json'),
           ]);
 
           const provinces = await provincesRes.json() as { id: string; name: string }[];
           const districtsRaw = await districtsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
+          const wardsRaw = await wardsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
 
           if (cancelled) return;
           setProvinceList(provinces.map((p) => ({ code: p.id.padStart(2, '0'), name: p.name })));
@@ -76,6 +104,12 @@ export default function MatchesPage() {
             name: d.name,
             parentCode: d.parent_code,
           })));
+          setWardList(Object.values(wardsRaw).map((w) => ({
+            code: w.code,
+            name: w.name,
+            parentCode: w.parent_code,
+          })));
+          setTwoLevelData([]);
         }
       } catch (error) {
         console.error(error);
@@ -88,10 +122,33 @@ export default function MatchesPage() {
     };
   }, [addressFormat]);
 
+  const handleProvinceChange = (code: string) => {
+    setProvinceCode(code);
+    setDistrictCode('');
+    setWardCode('');
+  };
+
+  const handleDistrictChange = (code: string) => {
+    setDistrictCode(code);
+    setWardCode('');
+  };
+
+  const handleWardChange = (code: string) => {
+    setWardCode(code);
+  };
+
   const availableDistricts = useMemo(() => {
     if (addressFormat !== '3-level') return [];
     return districtList.filter((d) => d.parentCode === provinceCode);
   }, [provinceCode, districtList, addressFormat]);
+
+  const availableWards = useMemo(() => {
+    if (addressFormat === '2-level') {
+      const activeProv = twoLevelData.find((p) => String(p.code) === provinceCode);
+      return activeProv?.wards.map((w: any) => ({ code: String(w.code), name: w.name })) ?? [];
+    }
+    return wardList.filter((w) => w.parentCode === districtCode);
+  }, [provinceCode, districtCode, wardList, twoLevelData, addressFormat]);
 
   const resolvedDistrict = useMemo(() => {
     if (addressFormat === '2-level') {
@@ -119,7 +176,38 @@ export default function MatchesPage() {
   });
 
   const visibleMatches = useMemo(() => {
-    const items = matches ?? [];
+    let items = matches ?? [];
+
+    if (provinceCode) {
+      const selectedProvName = provinceList.find(p => p.code === provinceCode)?.name;
+      items = items.filter(match => 
+        match.provinceCode === provinceCode || 
+        (match.provinceName && match.provinceName === selectedProvName)
+      );
+    }
+
+    if (addressFormat === '3-level' && districtCode) {
+      const selectedDistName = districtList.find(d => d.code === districtCode)?.name;
+      items = items.filter(match => 
+        match.districtCode === districtCode || 
+        (match.districtName && match.districtName === selectedDistName)
+      );
+    }
+
+    if (wardCode) {
+      let selectedWardName = '';
+      if (addressFormat === '2-level') {
+        const activeProv = twoLevelData.find((p) => String(p.code) === provinceCode);
+        selectedWardName = activeProv?.wards.find((w: any) => String(w.code) === String(wardCode))?.name ?? '';
+      } else {
+        selectedWardName = wardList.find((w) => w.code === wardCode)?.name ?? '';
+      }
+      items = items.filter(match => 
+        match.wardCode === wardCode || 
+        (match.wardName && match.wardName === selectedWardName)
+      );
+    }
+
     if (!coords) {
       return items;
     }
@@ -135,7 +223,7 @@ export default function MatchesPage() {
       })
       .filter((match) => match.distanceKm === null || match.distanceKm <= defaultRadiusKm)
       .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
-  }, [coords, defaultRadiusKm, matches]);
+  }, [coords, defaultRadiusKm, matches, provinceCode, districtCode, wardCode, addressFormat, provinceList, districtList, wardList, twoLevelData]);
 
   const requestLocation = () => {
     setGeoMessage('');
@@ -222,7 +310,7 @@ export default function MatchesPage() {
       {/* Filter and Search Panel */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-5 shadow-sm space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-          <div className="relative lg:col-span-4">
+          <div className="relative lg:col-span-3">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input
               value={search}
@@ -232,28 +320,40 @@ export default function MatchesPage() {
             />
           </div>
           
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className={`lg:col-span-6 grid gap-2 ${
+            addressFormat === '3-level' 
+              ? 'grid-cols-2 sm:grid-cols-4' 
+              : 'grid-cols-1 sm:grid-cols-3'
+          }`}>
             <select 
               value={provinceCode} 
-              onChange={(e) => { setProvinceCode(e.target.value); setDistrictCode(''); }} 
+              onChange={(e) => handleProvinceChange(e.target.value)} 
               className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-900 px-3 text-sm outline-none focus:border-emerald-500 dark:text-slate-300"
             >
               <option value="">Tỉnh/Thành</option>
               {provinceList.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
             </select>
             
+            {addressFormat === '3-level' && (
+              <select 
+                value={districtCode} 
+                onChange={(e) => handleDistrictChange(e.target.value)} 
+                disabled={!provinceCode} 
+                className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-900 px-3 text-sm outline-none focus:border-emerald-500 disabled:opacity-50 dark:text-slate-300"
+              >
+                <option value="">Quận/Huyện</option>
+                {availableDistricts.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+              </select>
+            )}
+
             <select 
-              value={districtCode} 
-              onChange={(e) => setDistrictCode(e.target.value)} 
-              disabled={addressFormat === '3-level' && !provinceCode} 
+              value={wardCode} 
+              onChange={(e) => handleWardChange(e.target.value)} 
+              disabled={addressFormat === '3-level' ? !districtCode : !provinceCode} 
               className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-900 px-3 text-sm outline-none focus:border-emerald-500 disabled:opacity-50 dark:text-slate-300"
             >
-              <option value="">Quận/Huyện</option>
-              {addressFormat === '3-level' ? (
-                availableDistricts.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)
-              ) : (
-                districtList.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)
-              )}
+              <option value="">Phường/Xã</option>
+              {availableWards.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
             </select>
 
             <select 
