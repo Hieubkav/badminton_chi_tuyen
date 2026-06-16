@@ -53,15 +53,31 @@ const resolveTwitterHandle = (value?: string): string | undefined => {
 };
 
 const resolveBaseUrl = (siteUrl?: string): string => {
-  const baseUrl = (siteUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com').replace(/\/$/, '');
-  return baseUrl || 'https://example.com';
+  const rawUrl = siteUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com';
+  let trimmed = rawUrl.trim().replace(/\/$/, '');
+  if (!trimmed) {
+    trimmed = 'https://example.com';
+  }
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+    trimmed = `https://${trimmed}`;
+  }
+  return trimmed;
 };
 
 const buildMetadataBase = (baseUrl: string): URL | undefined => {
   if (!baseUrl) {
     return undefined;
   }
-  return new URL(baseUrl);
+  try {
+    let urlString = baseUrl;
+    if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+      urlString = `https://${urlString}`;
+    }
+    return new URL(urlString);
+  } catch (e) {
+    console.error('[SEO Metadata] Invalid metadata base URL:', baseUrl, e);
+    return undefined;
+  }
 };
 
 const resolveLocale = (language: string): string => {
