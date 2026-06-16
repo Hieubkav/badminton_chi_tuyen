@@ -104,10 +104,10 @@ const CONFIG_ITEMS = [
   {
     id: 'matches',
     title: 'Ghép kèo',
-    key: 'matches_ui',
+    key: 'matches_list_ui',
     description: 'Quản lý hiển thị danh sách kèo đấu, chi phí, trình độ, khoảng cách.',
     icon: RacketIcon,
-    editorUrl: '/system/experiences/matches',
+    editorUrl: '/system/experiences/matches-list',
     previewUrl: '/matches',
   },
 ];
@@ -231,7 +231,7 @@ export default function ExperiencesPage() {
   const servicesSetting = useQuery(api.settings.getByKey, { key: 'services_list_ui' });
   const projectsSetting = useQuery(api.settings.getByKey, { key: 'projects_list_ui' });
   const productsSetting = useQuery(api.settings.getByKey, { key: 'products_list_ui' });
-  const matchesSetting = useQuery(api.settings.getByKey, { key: 'matches_ui' });
+  const matchesSetting = useQuery(api.settings.getByKey, { key: 'matches_list_ui' });
   const darkModeSetting = useQuery(api.settings.getByKey, { key: 'site_dark_mode' });
   const snapshot = useQuery(
     api.homepageSnapshots.getHomepageSnapshotById,
@@ -477,7 +477,7 @@ export default function ExperiencesPage() {
         },
         {
           group: 'experience',
-          key: 'matches_ui',
+          key: 'matches_list_ui',
           value: {
             ...(matchesSetting?.value as any),
             layoutStyle: localLayouts.matches,

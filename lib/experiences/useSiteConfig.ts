@@ -824,10 +824,12 @@ export type MatchesConfig = {
   showDistance: boolean;
   showHostRating: boolean;
   layoutStyle: 'grid' | 'list';
+  gridColumns: number;
+  cornerRadius: 'none' | 'sm' | 'lg';
 };
 
 export function useMatchesConfig(): MatchesConfig {
-  const experienceSetting = useQuery(api.settings.getByKey, { key: 'matches_ui' });
+  const experienceSetting = useQuery(api.settings.getByKey, { key: 'matches_list_ui' });
 
   return useMemo(() => {
     const raw = experienceSetting?.value as Partial<MatchesConfig> | undefined;
@@ -837,6 +839,8 @@ export function useMatchesConfig(): MatchesConfig {
       showDistance: raw?.showDistance ?? true,
       showHostRating: raw?.showHostRating ?? true,
       layoutStyle: raw?.layoutStyle ?? 'grid',
+      gridColumns: raw?.gridColumns ?? 3,
+      cornerRadius: raw?.cornerRadius ?? 'lg',
     };
   }, [experienceSetting?.value]);
 }

@@ -194,9 +194,9 @@ export const systemExperiences: SystemExperience[] = [
   {
     description: "Cấu hình trải nghiệm hiển thị danh sách kèo đấu, chi phí, trình độ, khoảng cách.",
     group: "ui",
-    href: "/system/experiences/matches",
+    href: "/system/experiences/matches-list",
     icon: "RacketIcon",
-    title: "Trải nghiệm Ghép kèo",
+    title: "Danh sách Ghép kèo",
   },
 ];
 

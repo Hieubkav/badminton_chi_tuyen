@@ -1,6 +1,6 @@
 import { MapPin, ShieldCheck, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { RacketIcon } from '@/components/icons/RacketIcon';
+import { RacketIcon } from '../../../components/icons/RacketIcon';
 import { defineModuleWithRuntime } from '../define-module';
 
 export const matchesModule = defineModuleWithRuntime({

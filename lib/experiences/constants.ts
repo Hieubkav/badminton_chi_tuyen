@@ -24,7 +24,7 @@ export type ExperienceKey =
   | 'promotions_list_ui'
   | 'account_orders_ui'
   | 'account_profile_ui'
-  | 'matches_ui';
+  | 'matches_list_ui';
 
 export type ColorScheme = 'pink' | 'orange' | 'green' | 'purple' | 'cyan' | 'blue' | 'violet' | 'emerald' | 'indigo' | 'teal';
 
@@ -54,7 +54,7 @@ export const EXPERIENCE_COLORS: Record<ExperienceKey, ColorScheme> = {
   promotions_list_ui: 'pink',
   account_orders_ui: 'indigo',
   account_profile_ui: 'teal',
-  matches_ui: 'emerald',
+  matches_list_ui: 'emerald',
 };
 
 export const EXPERIENCE_GROUP = 'experience';
@@ -91,5 +91,5 @@ export const EXPERIENCE_NAMES: Record<ExperienceKey, string> = {
   promotions_list_ui: 'Promotions List',
   account_orders_ui: 'Account Orders',
   account_profile_ui: 'Account Profile',
-  matches_ui: 'Ghép kèo Cầu lông',
+  matches_list_ui: 'Ghép kèo Cầu lông',
 };

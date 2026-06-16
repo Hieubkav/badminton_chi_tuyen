@@ -392,16 +392,16 @@ export default function MatchesPage() {
       {/* Matches Grid */}
       <div className="space-y-6">
         {matches === undefined ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className={`grid gap-6 ${matchesConfig.gridColumns === 4 ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}>
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div 
                 key={i} 
-                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm p-6 space-y-4 animate-pulse h-52"
+                className={`bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm p-6 space-y-4 animate-pulse h-52 ${matchesConfig.cornerRadius === 'none' ? 'rounded-none' : matchesConfig.cornerRadius === 'sm' ? 'rounded-md' : 'rounded-2xl'}`}
               />
             ))}
           </div>
         ) : visibleMatches.length === 0 ? (
-          <div className="text-center py-20 bg-white dark:bg-slate-800 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700">
+          <div className={`text-center py-20 bg-white dark:bg-slate-800 border border-dashed border-slate-200 dark:border-slate-700 ${matchesConfig.cornerRadius === 'none' ? 'rounded-none' : matchesConfig.cornerRadius === 'sm' ? 'rounded-md' : 'rounded-3xl'}`}>
             <div className="w-16 h-16 rounded-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center mx-auto mb-4 text-slate-400">
               <RacketIcon size={32} />
             </div>
@@ -411,7 +411,7 @@ export default function MatchesPage() {
             </p>
             <Link 
               href="/matches/create" 
-              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm transition-all hover:opacity-90"
+              className={`mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-white text-sm font-bold shadow-sm transition-all hover:opacity-90 ${matchesConfig.cornerRadius === 'none' ? 'rounded-none' : matchesConfig.cornerRadius === 'sm' ? 'rounded-md' : 'rounded-xl'}`}
               style={{ backgroundColor: brandColor }}
             >
               <Plus className="w-4 h-4" />
@@ -419,7 +419,7 @@ export default function MatchesPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className={`grid gap-6 ${matchesConfig.gridColumns === 4 ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}>
             {visibleMatches.map((match) => {
               const totalSlots = match.maxPlayers;
               const leftSlots = match.availableSlots;
@@ -433,7 +433,7 @@ export default function MatchesPage() {
               return (
                 <div 
                   key={match._id} 
-                  className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+                  className={`bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden ${matchesConfig.cornerRadius === 'none' ? 'rounded-none' : matchesConfig.cornerRadius === 'sm' ? 'rounded-md' : 'rounded-2xl'}`}
                 >
                   <div className="p-6 pb-4">
                     {/* Level and Category Badges */}

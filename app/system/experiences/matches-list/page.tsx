@@ -29,6 +29,7 @@ import {
   LayoutTabs,
   ControlCard,
   ToggleRow,
+  SelectRow,
   type DeviceType,
   type LayoutOption,
 } from '@/components/experiences/editor';
@@ -40,9 +41,11 @@ type MatchesExperienceConfig = {
   showDistance: boolean;
   showHostRating: boolean;
   layoutStyle: 'grid' | 'list';
+  gridColumns: number;
+  cornerRadius: 'none' | 'sm' | 'lg';
 };
 
-const EXPERIENCE_KEY = 'matches_ui';
+const EXPERIENCE_KEY = 'matches_list_ui';
 
 const LAYOUT_STYLES: LayoutOption<'grid' | 'list'>[] = [
   { description: 'Hiển thị dạng lưới card rộng rãi', id: 'grid', label: 'Grid' },
@@ -55,13 +58,15 @@ const DEFAULT_CONFIG: MatchesExperienceConfig = {
   showDistance: true,
   showHostRating: true,
   layoutStyle: 'grid',
+  gridColumns: 3,
+  cornerRadius: 'lg',
 };
 
 const HINTS = [
   'Bật module Ghép kèo trước khi cấu hình trải nghiệm.',
   'Cấu hình này sẽ thay đổi cách hiển thị các thông tin phụ của kèo đấu trên website.',
   'Mức độ uy tín của chủ kèo được tính dựa trên đánh giá từ các kèo đã tổ chức.',
-  'Hệ thống tự động đồng bộ layout 3 cột trên màn hình desktop khi sử dụng kiểu Grid.',
+  'Hệ thống tự động đồng bộ layout số cột trên màn hình desktop khi sử dụng kiểu Grid.',
 ];
 
 const MOCK_MATCH = {
@@ -89,6 +94,7 @@ function MatchesPreview({
   device: DeviceType;
 }) {
   const isList = config.layoutStyle === 'list' && device === 'desktop';
+  const radiusClass = config.cornerRadius === 'none' ? 'rounded-none' : config.cornerRadius === 'sm' ? 'rounded-md' : 'rounded-2xl';
 
   return (
     <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-lg min-h-[300px] flex flex-col justify-center items-center">
@@ -98,9 +104,9 @@ function MatchesPreview({
         </h3>
       </div>
 
-      <div className={isList ? 'w-full space-y-4 max-w-3xl' : 'grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-3xl'}>
+      <div className={isList ? 'w-full space-y-4 max-w-3xl' : `grid gap-4 w-full max-w-3xl ${config.gridColumns === 4 && device === 'desktop' ? 'grid-cols-2 lg:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
         <div 
-          className={`bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex ${
+          className={`bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex ${radiusClass} ${
             isList ? 'flex-row items-center justify-between p-6 gap-6' : 'flex-col p-5'
           }`}
         >
@@ -212,6 +218,8 @@ export default function MatchesExperiencePage() {
       showDistance: raw?.showDistance ?? true,
       showHostRating: raw?.showHostRating ?? true,
       layoutStyle: raw?.layoutStyle ?? 'grid',
+      gridColumns: raw?.gridColumns ?? 3,
+      cornerRadius: raw?.cornerRadius ?? 'lg',
     };
   }, [experienceSetting?.value]);
 
@@ -277,7 +285,29 @@ export default function MatchesExperiencePage() {
         <CardHeader>
           <CardTitle className="text-base">Thiết lập hiển thị</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <ControlCard title="Thiết kế & Layout">
+            <SelectRow
+              label="Số cột (Desktop)"
+              value={String(config.gridColumns)}
+              onChange={(v) => updateConfig('gridColumns', Number(v))}
+              options={[
+                { value: '3', label: '3 Cột' },
+                { value: '4', label: '4 Cột' },
+              ]}
+            />
+            <SelectRow
+              label="Bo góc card"
+              value={config.cornerRadius}
+              onChange={(v) => updateConfig('cornerRadius', v as 'none' | 'sm' | 'lg')}
+              options={[
+                { value: 'none', label: 'Không bo' },
+                { value: 'sm', label: 'Bo ít' },
+                { value: 'lg', label: 'Bo nhiều' },
+              ]}
+            />
+          </ControlCard>
+
           <ControlCard title="Thông tin hiển thị">
             <ToggleRow
               label="Hiển thị trình độ"
@@ -333,7 +363,7 @@ export default function MatchesExperiencePage() {
             />
           </ControlCard>
 
-          <Card className="p-2 lg:col-span-3">
+          <Card className="p-2 lg:col-span-4">
             <div className="flex justify-between items-center flex-wrap gap-4">
               <ExampleLinks
                 links={[{ label: 'Trang ghép kèo công khai', url: '/matches' }]}
