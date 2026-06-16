@@ -72,9 +72,9 @@ export function SearchableSelect({
           borderColor: isOpen ? brandColor : undefined,
           boxShadow: isOpen ? `0 0 0 1px ${brandColor}` : undefined,
         }}
-        className="flex h-10 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-left text-sm outline-none transition disabled:cursor-not-allowed disabled:opacity-50 hover:bg-slate-50 dark:border-zinc-700 dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:bg-[#2c2c2e]"
+        className="flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-left text-xs outline-none transition disabled:cursor-not-allowed disabled:opacity-50 hover:bg-slate-50 dark:border-zinc-700 dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:bg-[#2c2c2e]"
       >
-        <span className={selectedName ? 'truncate font-medium text-slate-800 dark:text-[#f5f5f7]' : 'truncate text-slate-400 dark:text-zinc-500'}>
+        <span className={selectedName ? 'min-w-0 flex-1 truncate font-medium text-slate-800 dark:text-[#f5f5f7]' : 'min-w-0 flex-1 truncate text-slate-400 dark:text-zinc-500'}>
           {selectedName || placeholder}
         </span>
         <ChevronDown
@@ -85,7 +85,7 @@ export function SearchableSelect({
       </button>
 
       {isOpen && (
-        <div className="absolute z-30 mt-1.5 flex max-h-72 w-full flex-col rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-[#1c1c1e]">
+        <div className="absolute left-1/2 z-30 mt-1.5 flex max-h-72 min-w-full w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-[#1c1c1e]">
           <div className="relative mb-2 shrink-0">
             <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -93,7 +93,7 @@ export function SearchableSelect({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Tìm kiếm nhanh..."
-              className="h-9 w-full rounded-md border border-slate-200 bg-white pl-8 pr-2.5 text-sm outline-none transition focus:border-slate-400 dark:border-zinc-700 dark:bg-[#111113] dark:text-[#f5f5f7]"
+              className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-2.5 text-xs outline-none transition focus:border-slate-400 dark:border-zinc-700 dark:bg-[#111113] dark:text-[#f5f5f7]"
               autoFocus
             />
           </div>
@@ -112,13 +112,13 @@ export function SearchableSelect({
                       backgroundColor: isSelected ? `${brandColor}12` : undefined,
                       color: isSelected ? brandColor : undefined,
                     }}
-                    className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-sm transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition ${
                       isSelected
                         ? 'font-semibold'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-[#2c2c2e]'
                     }`}
                   >
-                    <span className="truncate">{option.name}</span>
+                    <span className="min-w-0 whitespace-normal break-words">{option.name}</span>
                     {isSelected && <Check size={14} className="shrink-0 stroke-[2.5]" style={{ color: brandColor }} />}
                   </button>
                 );

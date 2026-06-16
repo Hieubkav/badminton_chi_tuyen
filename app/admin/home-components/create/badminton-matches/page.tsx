@@ -15,6 +15,7 @@ import { PreviewWrapper, usePreviewDark } from '../../_shared/components/Preview
 import { usePreviewDevice, deviceWidths } from '../../_shared/hooks/usePreviewDevice';
 import { BrowserFrame } from '../../_shared/components/BrowserFrame';
 import { getMatchesColorTokens } from '../../badminton-matches/_lib/colors';
+import { MATCH_LEVEL_LABELS } from '@/lib/matches/constants';
 
 const COMPONENT_TYPE = 'BadmintonMatches';
 
@@ -28,7 +29,7 @@ const MOCK_MATCHES = [
   {
     id: '1',
     title: 'Giao lưu cầu lông sân Viettel Q10 - Sân 3',
-    level: 'Trung bình - Khá',
+    level: MATCH_LEVEL_LABELS.medium,
     price: 55000,
     address: '285 CMT8, Quận 10, TP.HCM',
     host: 'Phạm Minh Hoàng',
@@ -38,7 +39,7 @@ const MOCK_MATCHES = [
   {
     id: '2',
     title: 'Tìm 2 đồng đội đánh sáng CN sân Kỳ Hòa',
-    level: 'Khá - Tốt',
+    level: MATCH_LEVEL_LABELS.advanced,
     price: 60000,
     address: 'Sân Kỳ Hòa, Sư Vạn Hạnh, Quận 10',
     host: 'Nguyễn Văn B',
@@ -48,7 +49,7 @@ const MOCK_MATCHES = [
   {
     id: '3',
     title: 'Kèo giao lưu tối thứ 3 sân Tao Đàn Q1',
-    level: 'Mọi trình độ',
+    level: MATCH_LEVEL_LABELS.all,
     price: 50000,
     address: 'Sân Tao Đàn, Quận 1, TP.HCM',
     host: 'Lê Văn C',
@@ -58,7 +59,7 @@ const MOCK_MATCHES = [
   {
     id: '4',
     title: 'Kèo giao lưu tối thứ 5 sân Kỳ Hòa',
-    level: 'Trung bình',
+    level: MATCH_LEVEL_LABELS.medium,
     price: 45000,
     address: 'Sân Kỳ Hòa, Quận 10, TP.HCM',
     host: 'Trần Văn D',
@@ -68,7 +69,7 @@ const MOCK_MATCHES = [
   {
     id: '5',
     title: 'Giao lưu cuối tuần sân Viettel Q10 - Sân 1',
-    level: 'Khá',
+    level: MATCH_LEVEL_LABELS.advanced,
     price: 65000,
     address: '285 CMT8, Quận 10, TP.HCM',
     host: 'Phạm Minh Hoàng',
@@ -78,7 +79,7 @@ const MOCK_MATCHES = [
   {
     id: '6',
     title: 'Kèo đấu giao lưu tối thứ 7 sân Tao Đàn',
-    level: 'Mới chơi',
+    level: MATCH_LEVEL_LABELS.beginner,
     price: 40000,
     address: 'Sân Tao Đàn, Quận 1, TP.HCM',
     host: 'Nguyễn Thị E',
@@ -492,32 +493,32 @@ export default function BadmintonMatchesCreatePage() {
             )}
 
             {(showSearch || showLocationFilters || showLevelFilter) && (
-              <div className="mb-6 rounded-2xl border p-3" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
-                <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="mb-6 rounded-2xl border p-2" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   {showSearch && (
-                    <div className="relative">
+                    <div className="relative w-full flex-none sm:w-[220px]">
                       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                      <div className="h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm leading-10 text-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e]">
-                        Tìm sân, tên kèo, khu vực...
+                      <div className="h-9 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs leading-9 text-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                        Tìm sân, kèo...
                       </div>
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
                     {showLocationFilters && (
                       <>
-                        <div className="h-10 min-w-[130px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                        <div className="h-9 w-[150px] rounded-lg border border-slate-200 bg-white px-3 text-xs leading-9 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
                           Tỉnh/Thành
                         </div>
-                        <div className="h-10 min-w-[130px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                        <div className="h-9 w-[150px] rounded-lg border border-slate-200 bg-white px-3 text-xs leading-9 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
                           Quận/Huyện
                         </div>
-                        <div className="h-10 min-w-[130px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                        <div className="h-9 w-[150px] rounded-lg border border-slate-200 bg-white px-3 text-xs leading-9 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
                           Phường/Xã
                         </div>
                       </>
                     )}
                     {showLevelFilter && (
-                      <div className="h-10 min-w-[120px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                      <div className="h-9 w-[140px] rounded-lg border border-slate-200 bg-white px-3 text-xs leading-9 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
                         Trình độ
                       </div>
                     )}

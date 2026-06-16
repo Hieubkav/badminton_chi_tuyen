@@ -9,6 +9,7 @@ import { extractSectionHeaderConfig } from '@/app/admin/home-components/_shared/
 import { getSectionSpacingClassName } from '@/app/admin/home-components/_shared/types/sectionSpacing';
 import type { HomeComponentSectionProps } from '../types';
 import { useMatchesConfig } from '@/lib/experiences';
+import { MATCH_LEVEL_LABELS, type MatchLevel } from '@/lib/matches/constants';
 import { Calendar, MapPin, Star, Users, ArrowRight, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { RacketIcon } from '@/components/icons/RacketIcon';
 import useEmblaCarousel from 'embla-carousel-react';
@@ -27,14 +28,11 @@ type AddressItem = {
   parentCode?: string;
 };
 
-type MatchLevelFilter = '' | 'all' | 'beginner' | 'medium' | 'advanced';
+type MatchLevelFilter = '' | MatchLevel;
 
-const LEVEL_OPTIONS = [
-  { code: '', name: 'Tất cả trình độ' },
-  { code: 'all', name: 'Mọi trình độ' },
-  { code: 'beginner', name: 'Mới chơi' },
-  { code: 'medium', name: 'Trung bình' },
-  { code: 'advanced', name: 'Nâng cao' },
+const LEVEL_OPTIONS: { code: MatchLevelFilter; name: string }[] = [
+  { code: '', name: 'Trình độ' },
+  ...Object.entries(MATCH_LEVEL_LABELS).map(([code, name]) => ({ code: code as MatchLevel, name })),
 ];
 
 export function BadmintonMatchesSection({ config, brandColor, secondary, mode, title, isDark = false }: HomeComponentSectionProps & { isDark?: boolean }) {
@@ -86,7 +84,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
   }, [addressFormat, districtCode, districtList, provinceCode, provinceList, showLocationFilters]);
 
   const effectiveSearch = showSearch ? searchQuery.trim() : '';
-  const effectiveLevel = showLevelFilter && level !== 'all' ? level : '';
+  const effectiveLevel = showLevelFilter ? level : '';
   const matchesData = useQuery(api.matches.listPublic, {
     district: resolvedDistrict || undefined,
     levelRequired: effectiveLevel || undefined,
@@ -177,12 +175,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
   const sectionSpacingClassName = getSectionSpacingClassName(spacingValue);
 
   const getLevelLabel = (level?: string) => {
-    switch (level) {
-      case 'beginner': return 'Mới chơi';
-      case 'medium': return 'Trung bình';
-      case 'advanced': return 'Nâng cao';
-      default: return 'Mọi trình độ';
-    }
+    return MATCH_LEVEL_LABELS[level as MatchLevel] ?? MATCH_LEVEL_LABELS.all;
   };
 
   const formatTime = (timeMs: number) => {
@@ -336,7 +329,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
         <SectionHeader
           title={title || 'Ghép kèo Cầu lông'}
           subtitle={headerConfig.subtitle}
-          badgeText={headerConfig.badgeText || 'Ghép Kèo'}
+          badgeText={headerConfig.badgeText}
           hideHeader={headerConfig.hideHeader}
           showTitle={headerConfig.showTitle}
           showSubtitle={headerConfig.showSubtitle}
@@ -349,49 +342,49 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
         />
 
         {hasFilterBar && (
-          <div className="mt-6 rounded-2xl border p-3" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
-            <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="mt-6 rounded-2xl border p-2" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {showSearch && (
-                <div className="relative">
+                <div className="relative w-full flex-none sm:w-[220px]">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Tìm sân, tên kèo, khu vực..."
-                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e] dark:text-[#f5f5f7]"
+                    placeholder="Tìm sân, kèo..."
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none transition focus:border-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e] dark:text-[#f5f5f7]"
                   />
                 </div>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
                 {showLocationFilters && (
                   <>
-                    <div className="min-w-[160px] flex-1 md:flex-none">
+                    <div className="w-[150px] flex-none">
                       <SearchableSelect
                         value={provinceCode}
                         onChange={handleProvinceChange}
-                        options={[{ code: '', name: 'Tất cả tỉnh/thành' }, ...provinceList]}
+                        options={[{ code: '', name: 'Tất cả tỉnh' }, ...provinceList]}
                         placeholder="Tỉnh/Thành"
                         brandColor={brandColor}
                       />
                     </div>
                     {addressFormat === '3-level' && (
-                      <div className="min-w-[160px] flex-1 md:flex-none">
+                      <div className="w-[150px] flex-none">
                         <SearchableSelect
                           value={districtCode}
                           onChange={handleDistrictChange}
-                          options={[{ code: '', name: 'Tất cả quận/huyện' }, ...availableDistricts]}
+                          options={[{ code: '', name: 'Tất cả huyện' }, ...availableDistricts]}
                           placeholder="Quận/Huyện"
                           disabled={!provinceCode}
                           brandColor={brandColor}
                         />
                       </div>
                     )}
-                    <div className="min-w-[160px] flex-1 md:flex-none">
+                    <div className="w-[150px] flex-none">
                       <SearchableSelect
                         value={wardCode}
                         onChange={setWardCode}
-                        options={[{ code: '', name: 'Tất cả phường/xã' }, ...availableWards]}
+                        options={[{ code: '', name: 'Tất cả xã' }, ...availableWards]}
                         placeholder="Phường/Xã"
                         disabled={addressFormat === '3-level' ? !districtCode : !provinceCode}
                         brandColor={brandColor}
@@ -400,10 +393,10 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
                   </>
                 )}
                 {showLevelFilter && (
-                  <div className="min-w-[150px] flex-1 md:flex-none">
+                  <div className="w-[140px] flex-none">
                     <SearchableSelect
                       value={level}
-                        onChange={(value) => setLevel(value as MatchLevelFilter)}
+                      onChange={(value) => setLevel(value as MatchLevelFilter)}
                       options={LEVEL_OPTIONS}
                       placeholder="Trình độ"
                       brandColor={brandColor}

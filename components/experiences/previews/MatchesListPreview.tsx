@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, LocateFixed, MapPin, Search, SlidersHorizontal, Star, Users } from 'lucide-react';
 import { RacketIcon } from '@/components/icons/RacketIcon';
+import { MATCH_LEVEL_LABELS } from '@/lib/matches/constants';
 
 type MatchesListLayoutStyle = 'grid' | 'sidebar' | 'list';
 type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
@@ -33,7 +34,7 @@ const mockMatches = [
   {
     id: 1,
     title: 'Giao lưu sân Viettel Quận 10',
-    level: 'Trung bình - Khá',
+    level: MATCH_LEVEL_LABELS.medium,
     price: 55000,
     address: '285 Cách Mạng Tháng Tám, Quận 10',
     host: 'Minh Hoàng',
@@ -44,7 +45,7 @@ const mockMatches = [
   {
     id: 2,
     title: 'Kèo đôi nam nữ sân Kỳ Hòa',
-    level: 'Mọi trình độ',
+    level: MATCH_LEVEL_LABELS.all,
     price: 45000,
     address: 'Sân Kỳ Hòa, Quận 10',
     host: 'Lan Anh',
@@ -55,7 +56,7 @@ const mockMatches = [
   {
     id: 3,
     title: 'Tập luyện cuối tuần Thủ Đức',
-    level: 'Beginner',
+    level: MATCH_LEVEL_LABELS.beginner,
     price: 0,
     address: 'Phường Linh Trung, TP. Thủ Đức',
     host: 'Quốc Bảo',
@@ -66,7 +67,7 @@ const mockMatches = [
   {
     id: 4,
     title: 'Solo nâng trình sân Phú Nhuận',
-    level: 'Nâng cao',
+    level: MATCH_LEVEL_LABELS.advanced,
     price: 70000,
     address: 'Sân Rạch Miễu, Phú Nhuận',
     host: 'Hải Đăng',

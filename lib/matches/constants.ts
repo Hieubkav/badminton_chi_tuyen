@@ -18,7 +18,7 @@ export const MATCH_DISTRICTS = [
 ] as const;
 
 export const MATCH_LEVEL_LABELS = {
-  all: 'Tổng hợp',
+  all: 'Mọi trình độ',
   beginner: 'Mới chơi',
   medium: 'Trung bình',
   advanced: 'Khá',
