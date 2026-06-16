@@ -7,7 +7,7 @@ import { api } from '@/convex/_generated/api';
 import { toast } from 'sonner';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { MATCH_LEVEL_LABELS, type MatchLevel } from '@/lib/matches/constants';
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '../../components/ui';
+import { Button, Card, CardContent, Input, Label } from '../../components/ui';
 import { ModuleGuard } from '../../components/ModuleGuard';
 
 const MODULE_KEY = 'matches';

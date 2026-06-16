@@ -7,7 +7,7 @@ import { api } from '@/convex/_generated/api';
 import { toast } from 'sonner';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { MATCH_LEVEL_LABELS, MATCH_STATUS_LABELS, type MatchLevel, type MatchStatus } from '@/lib/matches/constants';
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '../../../components/ui';
+import { Button, Card, CardContent, Input, Label } from '../../../components/ui';
 import { ModuleGuard } from '../../../components/ModuleGuard';
 import type { Id } from '@/convex/_generated/dataModel';
 
@@ -287,7 +287,7 @@ function MatchEditContent({ matchId }: { matchId: string }) {
                 <select
                   id="provinceCode"
                   value={provinceCode}
-                  onChange={(e) => { setProvinceCode(e.target.value); setFormDistrictCode(''); }}
+                  onChange={(e) => { setProvinceCode(e.target.value); setDistrictCode(''); }}
                   className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-background placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   required
                 >
