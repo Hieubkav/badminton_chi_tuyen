@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
@@ -9,21 +9,90 @@ import { extractSectionHeaderConfig } from '@/app/admin/home-components/_shared/
 import { getSectionSpacingClassName } from '@/app/admin/home-components/_shared/types/sectionSpacing';
 import type { HomeComponentSectionProps } from '../types';
 import { useMatchesConfig } from '@/lib/experiences';
-import { Calendar, MapPin, Star, Users, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Star, Users, ArrowRight, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { RacketIcon } from '@/components/icons/RacketIcon';
 import useEmblaCarousel from 'embla-carousel-react';
-import { useState, useEffect } from 'react';
 import { getMatchesColorTokens } from '@/app/admin/home-components/badminton-matches/_lib/colors';
+import { SearchableSelect } from '@/components/matches/SearchableSelect';
+
+type TwoLevelProvince = {
+  code: number;
+  name: string;
+  wards: { code: number; name: string }[];
+};
+
+type AddressItem = {
+  code: string;
+  name: string;
+  parentCode?: string;
+};
+
+type MatchLevelFilter = '' | 'all' | 'beginner' | 'medium' | 'advanced';
+
+const LEVEL_OPTIONS = [
+  { code: '', name: 'Tất cả trình độ' },
+  { code: 'all', name: 'Mọi trình độ' },
+  { code: 'beginner', name: 'Mới chơi' },
+  { code: 'medium', name: 'Trung bình' },
+  { code: 'advanced', name: 'Nâng cao' },
+];
 
 export function BadmintonMatchesSection({ config, brandColor, secondary, mode, title, isDark = false }: HomeComponentSectionProps & { isDark?: boolean }) {
   const sectionConfig = config as any;
   const matchesModule = useQuery(api.admin.modules.getModuleByKey, { key: 'matches' });
+  const settingsData = useQuery(api.admin.modules.listModuleSettings, { moduleKey: 'matches' });
   const matchesConfig = useMatchesConfig();
   
   const matchesLimit = sectionConfig.itemCount ?? 3;
   const layoutStyle = sectionConfig.layoutStyle ?? 'grid';
   const desktopColumns = (sectionConfig.desktopColumns === 3 || sectionConfig.desktopColumns === 4) ? sectionConfig.desktopColumns : 3;
-  const matchesData = useQuery(api.matches.listPublic, { limit: matchesLimit });
+  const showSearch = sectionConfig.showSearch !== false;
+  const showLocationFilters = sectionConfig.showLocationFilters !== false;
+  const showLevelFilter = sectionConfig.showLevelFilter !== false;
+  const [searchQuery, setSearchQuery] = useState('');
+  const [level, setLevel] = useState<MatchLevelFilter>('');
+  const [provinceCode, setProvinceCode] = useState('');
+  const [districtCode, setDistrictCode] = useState('');
+  const [wardCode, setWardCode] = useState('');
+  const [provinceList, setProvinceList] = useState<AddressItem[]>([]);
+  const [districtList, setDistrictList] = useState<AddressItem[]>([]);
+  const [wardList, setWardList] = useState<AddressItem[]>([]);
+  const [twoLevelData, setTwoLevelData] = useState<TwoLevelProvince[]>([]);
+
+  const addressFormat = useMemo(() => {
+    const value = settingsData?.find((setting) => setting.settingKey === 'addressFormat')?.value;
+    return value === '2-level' ? '2-level' : '3-level';
+  }, [settingsData]);
+
+  const availableDistricts = useMemo(() => {
+    if (addressFormat !== '3-level') return [];
+    return districtList.filter((district) => district.parentCode === provinceCode);
+  }, [addressFormat, districtList, provinceCode]);
+
+  const availableWards = useMemo(() => {
+    if (addressFormat === '2-level') {
+      const activeProvince = twoLevelData.find((province) => String(province.code) === provinceCode);
+      return activeProvince?.wards.map((ward) => ({ code: String(ward.code), name: ward.name })) ?? [];
+    }
+    return wardList.filter((ward) => ward.parentCode === districtCode);
+  }, [addressFormat, districtCode, provinceCode, twoLevelData, wardList]);
+
+  const resolvedDistrict = useMemo(() => {
+    if (!showLocationFilters) return '';
+    if (addressFormat === '2-level') {
+      return provinceCode ? provinceList.find((province) => province.code === provinceCode)?.name ?? '' : '';
+    }
+    return districtCode ? districtList.find((district) => district.code === districtCode)?.name ?? '' : '';
+  }, [addressFormat, districtCode, districtList, provinceCode, provinceList, showLocationFilters]);
+
+  const effectiveSearch = showSearch ? searchQuery.trim() : '';
+  const effectiveLevel = showLevelFilter && level !== 'all' ? level : '';
+  const matchesData = useQuery(api.matches.listPublic, {
+    district: resolvedDistrict || undefined,
+    levelRequired: effectiveLevel || undefined,
+    limit: showSearch || showLocationFilters || showLevelFilter ? 100 : matchesLimit,
+    search: effectiveSearch || undefined,
+  });
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: 'start',
@@ -48,13 +117,60 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
     };
   }, [emblaApi, matchesData]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadAddressData = async () => {
+      if (!showLocationFilters) return;
+      try {
+        if (addressFormat === '2-level') {
+          const response = await fetch('/data/address-2-level.json');
+          const data = await response.json() as TwoLevelProvince[];
+          if (cancelled) return;
+          setTwoLevelData(data);
+          setProvinceList(data.map((province) => ({ code: String(province.code), name: province.name })));
+          setDistrictList([]);
+          setWardList([]);
+          return;
+        }
+
+        const [provincesRes, districtsRes, wardsRes] = await Promise.all([
+          fetch('/data/address-provinces.json'),
+          fetch('/data/address-districts.json'),
+          fetch('/data/address-wards.json'),
+        ]);
+        const provinces = await provincesRes.json() as { id: string; name: string }[];
+        const districtsRaw = await districtsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
+        const wardsRaw = await wardsRes.json() as Record<string, { code: string; name: string; parent_code: string }>;
+
+        if (cancelled) return;
+        setProvinceList(provinces.map((province) => ({ code: province.id.padStart(2, '0'), name: province.name })));
+        setDistrictList(Object.values(districtsRaw).map((district) => ({
+          code: district.code,
+          name: district.name,
+          parentCode: district.parent_code,
+        })));
+        setWardList(Object.values(wardsRaw).map((ward) => ({
+          code: ward.code,
+          name: ward.name,
+          parentCode: ward.parent_code,
+        })));
+        setTwoLevelData([]);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    void loadAddressData();
+    return () => {
+      cancelled = true;
+    };
+  }, [addressFormat, showLocationFilters]);
+
   const tokens = useMemo(
     () => getMatchesColorTokens({ primary: brandColor, secondary: secondary || '', mode: mode as any, isDark }),
     [brandColor, secondary, mode, isDark]
   );
-
-  if (matchesModule === undefined) return null;
-  if (!matchesModule || !matchesModule.enabled) return null;
 
   const headerConfig = extractSectionHeaderConfig(sectionConfig);
   const spacingValue = sectionConfig.noVerticalMargin ? 'none' : (sectionConfig.spacing || 'md');
@@ -78,13 +194,57 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
     return `${hours}:${minutes} · ${day}/${month}`;
   };
 
+  const handleProvinceChange = (code: string) => {
+    setProvinceCode(code);
+    setDistrictCode('');
+    setWardCode('');
+  };
+
+  const handleDistrictChange = (code: string) => {
+    setDistrictCode(code);
+    setWardCode('');
+  };
+
+  const displayMatches = useMemo(() => {
+    let items = (matchesData ?? []).slice();
+
+    if (showLocationFilters && provinceCode) {
+      const selectedProvinceName = provinceList.find((province) => province.code === provinceCode)?.name;
+      items = items.filter((match: any) =>
+        match.provinceCode === provinceCode ||
+        (match.provinceName && match.provinceName === selectedProvinceName)
+      );
+    }
+
+    if (showLocationFilters && addressFormat === '3-level' && districtCode) {
+      const selectedDistrictName = districtList.find((district) => district.code === districtCode)?.name;
+      items = items.filter((match: any) =>
+        match.districtCode === districtCode ||
+        (match.districtName && match.districtName === selectedDistrictName)
+      );
+    }
+
+    if (showLocationFilters && wardCode) {
+      const selectedWardName = addressFormat === '2-level'
+        ? twoLevelData.find((province) => String(province.code) === provinceCode)?.wards.find((ward) => String(ward.code) === wardCode)?.name ?? ''
+        : wardList.find((ward) => ward.code === wardCode)?.name ?? '';
+      items = items.filter((match: any) =>
+        match.wardCode === wardCode ||
+        (match.wardName && match.wardName === selectedWardName)
+      );
+    }
+
+    return items.slice(0, matchesLimit);
+  }, [addressFormat, districtCode, districtList, matchesData, matchesLimit, provinceCode, provinceList, showLocationFilters, twoLevelData, wardCode, wardList]);
+
+  const hasFilterBar = showSearch || showLocationFilters || showLevelFilter;
+
+  if (matchesModule === undefined) return null;
+  if (!matchesModule || !matchesModule.enabled) return null;
+
   const renderMatchCard = (match: any, isHorizontal: boolean, isSlider = false) => {
     const totalSlots = match.maxPlayers;
     const leftSlots = match.availableSlots;
-    
-    const hash = match.hostId.split('').reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0);
-    const mockRating = (4.5 + (hash % 6) * 0.1).toFixed(1);
-    const mockReviews = 5 + (hash % 30);
 
     return (
       <div 
@@ -143,9 +303,9 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
             <div>
               <p className="text-xs font-semibold" style={{ color: tokens.titleText }}>{match.hostName}</p>
               {matchesConfig.showHostRating && (
-                <div className="flex items-center gap-0.5 text-[10px] text-amber-500 font-medium">
+                <div className="flex items-center gap-1 text-[10px] text-amber-500 font-semibold">
                   <Star className="w-3 h-3 fill-current" />
-                  <span>{mockRating} ({mockReviews})</span>
+                  <span>Uy tín {match.hostLikeCount ?? 0}</span>
                 </div>
               )}
             </div>
@@ -188,13 +348,80 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
           brandColor={brandColor}
         />
 
+        {hasFilterBar && (
+          <div className="mt-6 rounded-2xl border p-3" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
+            <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
+              {showSearch && (
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Tìm sân, tên kèo, khu vực..."
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e] dark:text-[#f5f5f7]"
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {showLocationFilters && (
+                  <>
+                    <div className="min-w-[160px] flex-1 md:flex-none">
+                      <SearchableSelect
+                        value={provinceCode}
+                        onChange={handleProvinceChange}
+                        options={[{ code: '', name: 'Tất cả tỉnh/thành' }, ...provinceList]}
+                        placeholder="Tỉnh/Thành"
+                        brandColor={brandColor}
+                      />
+                    </div>
+                    {addressFormat === '3-level' && (
+                      <div className="min-w-[160px] flex-1 md:flex-none">
+                        <SearchableSelect
+                          value={districtCode}
+                          onChange={handleDistrictChange}
+                          options={[{ code: '', name: 'Tất cả quận/huyện' }, ...availableDistricts]}
+                          placeholder="Quận/Huyện"
+                          disabled={!provinceCode}
+                          brandColor={brandColor}
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-[160px] flex-1 md:flex-none">
+                      <SearchableSelect
+                        value={wardCode}
+                        onChange={setWardCode}
+                        options={[{ code: '', name: 'Tất cả phường/xã' }, ...availableWards]}
+                        placeholder="Phường/Xã"
+                        disabled={addressFormat === '3-level' ? !districtCode : !provinceCode}
+                        brandColor={brandColor}
+                      />
+                    </div>
+                  </>
+                )}
+                {showLevelFilter && (
+                  <div className="min-w-[150px] flex-1 md:flex-none">
+                    <SearchableSelect
+                      value={level}
+                        onChange={(value) => setLevel(value as MatchLevelFilter)}
+                      options={LEVEL_OPTIONS}
+                      placeholder="Trình độ"
+                      brandColor={brandColor}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {matchesData === undefined ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
             {[1, 2, 3].slice(0, matchesLimit).map((i) => (
               <div key={i} className="rounded-2xl p-6 border shadow-sm animate-pulse h-48" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }} />
             ))}
           </div>
-        ) : matchesData.length === 0 ? (
+        ) : displayMatches.length === 0 ? (
           <div className="text-center py-12 rounded-2xl border border-dashed mt-8" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
             <RacketIcon className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <p className="text-sm" style={{ color: tokens.bodyText }}>Hiện chưa có kèo ghép nào đang mở.</p>
@@ -210,7 +437,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
           <div className="relative mt-8">
             <div className="overflow-hidden w-full" ref={emblaRef}>
               <div className="flex -ml-6">
-                {matchesData.map((match) => (
+                {displayMatches.map((match) => (
                   <div key={match._id} className={`flex-none pl-6 min-w-0 ${desktopColumns === 4 ? 'w-[85%] sm:w-[45%] md:w-1/2 lg:w-1/4' : 'w-[85%] sm:w-[45%] md:w-1/3 lg:w-1/3'}`}>
                     {renderMatchCard(match, false, true)}
                   </div>
@@ -256,7 +483,7 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
                 ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 mt-8'
                 : 'grid grid-cols-1 md:grid-cols-3 gap-6 mt-8'
           }>
-            {matchesData.map((match) => 
+            {displayMatches.map((match) =>
               renderMatchCard(match, layoutStyle === 'list', false)
             )}
           </div>

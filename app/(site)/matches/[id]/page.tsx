@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery } from 'convex/react';
@@ -11,6 +11,8 @@ import type { Id } from '@/convex/_generated/dataModel';
 import { useCustomerAuth } from '@/app/(site)/auth/context';
 import { MATCH_LEVEL_LABELS } from '@/lib/matches/constants';
 
+const VISITOR_KEY_STORAGE = 'badminton_match_visitor_key';
+
 const formatTimeRange = (start: number, end: number) => {
   const day = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'full' }).format(new Date(start));
   const startTime = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(start));
@@ -18,15 +20,32 @@ const formatTimeRange = (start: number, end: number) => {
   return `${day}, ${startTime} - ${endTime}`;
 };
 
+const getOrCreateVisitorKey = () => {
+  if (typeof window === 'undefined') return undefined;
+  const existing = window.localStorage.getItem(VISITOR_KEY_STORAGE);
+  if (existing) return existing;
+  const next = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  window.localStorage.setItem(VISITOR_KEY_STORAGE, next);
+  return next;
+};
+
 export default function MatchDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { isAuthenticated, token, openLoginModal } = useCustomerAuth();
   const id = params.id as Id<'matches'>;
-  const detail = useQuery(api.matches.getPublic, { id, token: token || undefined });
+  const [visitorKey, setVisitorKey] = useState<string | undefined>();
+  const detail = useQuery(api.matches.getPublic, { id, token: token || undefined, visitorKey });
   const joinMatch = useMutation(api.matches.join);
   const leaveMatch = useMutation(api.matches.leave);
   const decideParticipant = useMutation(api.matches.decideParticipant);
+  const toggleHostLike = useMutation(api.matches.toggleHostLike);
+
+  useEffect(() => {
+    setVisitorKey(getOrCreateVisitorKey());
+  }, []);
 
   const handleJoin = async () => {
     if (!isAuthenticated || !token) {
@@ -62,6 +81,21 @@ export default function MatchDetailPage() {
       toast.success(status === 'approved' ? 'Đã duyệt người chơi' : 'Đã từ chối yêu cầu');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Không thể cập nhật yêu cầu');
+    }
+  };
+
+  const handleHostLike = async () => {
+    try {
+      const nextVisitorKey = visitorKey || getOrCreateVisitorKey();
+      setVisitorKey(nextVisitorKey);
+      const result = await toggleHostLike({
+        matchId: id,
+        token: token || undefined,
+        visitorKey: nextVisitorKey,
+      });
+      toast.success(result.liked ? 'Đã gửi uy tín cho chủ thớt' : 'Đã bỏ gửi uy tín');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không thể cập nhật uy tín');
     }
   };
 
@@ -141,16 +175,30 @@ export default function MatchDetailPage() {
 
       <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-slate-950">Chủ thớt</h2>
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
             <User size={22} />
           </div>
           <div>
             <div className="font-semibold text-slate-900">{detail.host?.name ?? match.hostName}</div>
-            <div className="mt-1 flex items-center gap-1 text-sm text-amber-600">
-              <Star size={15} fill="currentColor" /> {detail.host?.reliabilityScore ?? 100}/100 uy tín
+            <div className="mt-1 flex items-center gap-1 text-sm font-medium text-amber-600">
+              <Star size={15} fill="currentColor" /> Uy tín {detail.host?.hostLikeCount ?? match.hostLikeCount} lượt
             </div>
           </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleHostLike}
+            className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
+              detail.viewerLikedHost
+                ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <Star size={16} fill={detail.viewerLikedHost ? 'currentColor' : 'none'} />
+            {detail.viewerLikedHost ? 'Đã gửi uy tín' : 'Gửi uy tín'}
+          </button>
         </div>
       </section>
 
@@ -164,7 +212,7 @@ export default function MatchDetailPage() {
                 <User size={15} />
               </div>
               <span className="font-medium text-slate-800">{participant.customerName}</span>
-              <span className="text-xs text-amber-600">{participant.reliabilityScore}/100</span>
+              <span className="text-xs text-emerald-600">Đã tham gia</span>
             </div>
           ))}
         </div>
@@ -178,7 +226,7 @@ export default function MatchDetailPage() {
               <div key={participant._id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3">
                 <div>
                   <div className="font-medium text-slate-900">{participant.customerName}</div>
-                  <div className="text-xs text-amber-600">Uy tín {participant.reliabilityScore}/100</div>
+                  <div className="text-xs text-amber-600">Đang chờ chủ thớt duyệt</div>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => handleDecision(participant._id, 'approved')} className="rounded-full bg-emerald-600 p-2 text-white"><Check size={16} /></button>

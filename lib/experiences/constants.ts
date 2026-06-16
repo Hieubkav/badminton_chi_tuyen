@@ -91,5 +91,5 @@ export const EXPERIENCE_NAMES: Record<ExperienceKey, string> = {
   promotions_list_ui: 'Promotions List',
   account_orders_ui: 'Account Orders',
   account_profile_ui: 'Account Profile',
-  matches_list_ui: 'Ghép kèo Cầu lông',
+  matches_list_ui: 'Danh sách Ghép kèo',
 };

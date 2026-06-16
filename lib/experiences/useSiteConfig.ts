@@ -798,7 +798,7 @@ export function useAccountProfileConfig(): AccountProfileConfig {
     const rawActions = Array.isArray(raw?.actionItems)
       ? raw?.actionItems.filter((value): value is string => typeof value === 'string')
       : null;
-    const normalizedActions = rawActions?.length ? rawActions : ['orders', 'shop', 'wishlist', 'payment', 'settings'];
+    const normalizedActions = rawActions?.length ? rawActions : ['orders', 'shop', 'wishlist', 'payment', 'matches', 'settings'];
 
     return {
       layoutStyle: raw?.layoutStyle ?? 'card',
@@ -818,29 +818,75 @@ export function useErrorPagesConfig(): ErrorPagesExperienceConfig {
   return useMemo(() => parseErrorPagesConfig(experienceSetting?.value), [experienceSetting?.value]);
 }
 
-export type MatchesConfig = {
+type MatchesListLayoutStyle = 'grid' | 'sidebar' | 'list';
+
+type MatchesLayoutConfig = {
+  paginationType: PaginationType;
+  showSearch: boolean;
+  showLocationFilters: boolean;
+  showLevelFilter: boolean;
+  showGeoFilter: boolean;
+  postsPerPage: number;
+};
+
+export type MatchesConfig = MatchesLayoutConfig & {
   showLevel: boolean;
   showPrice: boolean;
   showDistance: boolean;
   showHostRating: boolean;
-  layoutStyle: 'grid' | 'list';
+  layoutStyle: MatchesListLayoutStyle;
   gridColumns: number;
   cornerRadius: 'none' | 'sm' | 'lg';
+  darkModePremiumBorder?: boolean;
+  showDetailButton?: boolean;
+  detailButtonText?: string;
 };
+
+const normalizeMatchesListLayoutStyle = (value?: string): MatchesListLayoutStyle => {
+  if (value === 'grid' || value === 'sidebar' || value === 'list') return value;
+  return 'grid';
+};
+
+const normalizeMatchesPostsPerPage = (value?: number) => {
+  const next = Number(value ?? 12);
+  if (!Number.isFinite(next)) return 12;
+  return Math.max(6, Math.min(48, Math.round(next)));
+};
+
+const normalizeMatchesLayoutConfig = (
+  cfg?: Partial<MatchesLayoutConfig>,
+  root?: Partial<MatchesLayoutConfig>
+): MatchesLayoutConfig => ({
+  paginationType: normalizePaginationType(cfg?.paginationType ?? root?.paginationType),
+  showSearch: cfg?.showSearch ?? root?.showSearch ?? true,
+  showLocationFilters: cfg?.showLocationFilters ?? root?.showLocationFilters ?? true,
+  showLevelFilter: cfg?.showLevelFilter ?? root?.showLevelFilter ?? true,
+  showGeoFilter: cfg?.showGeoFilter ?? root?.showGeoFilter ?? true,
+  postsPerPage: normalizeMatchesPostsPerPage(cfg?.postsPerPage ?? root?.postsPerPage),
+});
 
 export function useMatchesConfig(): MatchesConfig {
   const experienceSetting = useQuery(api.settings.getByKey, { key: 'matches_list_ui' });
 
   return useMemo(() => {
-    const raw = experienceSetting?.value as Partial<MatchesConfig> | undefined;
+    const raw = experienceSetting?.value as (Partial<MatchesConfig> & {
+      layouts?: Partial<Record<MatchesListLayoutStyle, Partial<MatchesLayoutConfig>>>;
+    }) | undefined;
+    const layoutStyle = normalizeMatchesListLayoutStyle(raw?.layoutStyle);
+    const layoutConfig = raw?.layouts?.[layoutStyle];
+
     return {
       showLevel: raw?.showLevel ?? true,
       showPrice: raw?.showPrice ?? true,
       showDistance: raw?.showDistance ?? true,
       showHostRating: raw?.showHostRating ?? true,
-      layoutStyle: raw?.layoutStyle ?? 'grid',
+      layoutStyle,
       gridColumns: raw?.gridColumns ?? 3,
       cornerRadius: raw?.cornerRadius ?? 'lg',
+      ...normalizeMatchesLayoutConfig(layoutConfig, raw),
+      darkModePremiumBorder: raw?.darkModePremiumBorder ?? false,
+      showDetailButton: raw?.showDetailButton ?? false,
+      detailButtonText: raw?.detailButtonText ?? 'Chi tiết',
     };
   }, [experienceSetting?.value]);
 }

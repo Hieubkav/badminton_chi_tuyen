@@ -12,7 +12,7 @@ import { HeaderConfigSection } from '../../../_shared/components/HeaderConfigSec
 import { useFormSectionsState } from '../../../_shared/hooks/useFormSectionsState';
 import { DEFAULT_SECTION_SPACING, type SectionSpacing } from '../../../_shared/types/sectionSpacing';
 import { Label } from '@/app/admin/components/ui';
-import { Calendar, Loader2, MapPin, Star, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, Loader2, MapPin, Star, Users, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { toast } from 'sonner';
 import { PreviewWrapper, usePreviewDark } from '../../../_shared/components/PreviewWrapper';
@@ -44,7 +44,7 @@ const MOCK_MATCHES = [
     price: 55000,
     address: '285 CMT8, Quận 10, TP.HCM',
     host: 'Phạm Minh Hoàng',
-    rating: 4.9,
+    trustCount: 18,
     slots: '5/8',
   },
   {
@@ -54,7 +54,7 @@ const MOCK_MATCHES = [
     price: 60000,
     address: 'Sân Kỳ Hòa, Sư Vạn Hạnh, Quận 10',
     host: 'Nguyễn Văn B',
-    rating: 4.7,
+    trustCount: 12,
     slots: '6/8',
   },
   {
@@ -64,7 +64,7 @@ const MOCK_MATCHES = [
     price: 50000,
     address: 'Sân Tao Đàn, Quận 1, TP.HCM',
     host: 'Lê Văn C',
-    rating: 4.5,
+    trustCount: 9,
     slots: '4/8',
   },
   {
@@ -74,7 +74,7 @@ const MOCK_MATCHES = [
     price: 45000,
     address: 'Sân Kỳ Hòa, Quận 10, TP.HCM',
     host: 'Trần Văn D',
-    rating: 4.6,
+    trustCount: 7,
     slots: '3/8',
   },
   {
@@ -84,7 +84,7 @@ const MOCK_MATCHES = [
     price: 65000,
     address: '285 CMT8, Quận 10, TP.HCM',
     host: 'Phạm Minh Hoàng',
-    rating: 4.9,
+    trustCount: 18,
     slots: '7/8',
   },
   {
@@ -94,7 +94,7 @@ const MOCK_MATCHES = [
     price: 40000,
     address: 'Sân Tao Đàn, Quận 1, TP.HCM',
     host: 'Nguyễn Thị E',
-    rating: 4.8,
+    trustCount: 14,
     slots: '2/8',
   }
 ];
@@ -107,6 +107,9 @@ const toSnapshot = (payload: {
   showLevel: boolean;
   showPrice: boolean;
   showDistance: boolean;
+  showSearch: boolean;
+  showLocationFilters: boolean;
+  showLevelFilter: boolean;
   sortBy: 'latest' | 'nearest';
   buttonText: string;
   cornerRadius: 'none' | 'sm' | 'lg';
@@ -141,6 +144,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
   const [showLevel, setShowLevel] = useState(true);
   const [showPrice, setShowPrice] = useState(true);
   const [showDistance, setShowDistance] = useState(true);
+  const [showSearch, setShowSearch] = useState(true);
+  const [showLocationFilters, setShowLocationFilters] = useState(true);
+  const [showLevelFilter, setShowLevelFilter] = useState(true);
   const [sortBy, setSortBy] = useState<'latest' | 'nearest'>('latest');
   const [buttonText, setButtonText] = useState('Xem tất cả kèo');
   const [cornerRadius, setCornerRadius] = useState<'none' | 'sm' | 'lg'>('lg');
@@ -197,6 +203,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
       const valShowLevel = config.showLevel ?? true;
       const valShowPrice = config.showPrice ?? true;
       const valShowDistance = config.showDistance ?? true;
+      const valShowSearch = config.showSearch ?? true;
+      const valShowLocationFilters = config.showLocationFilters ?? true;
+      const valShowLevelFilter = config.showLevelFilter ?? true;
       const valSortBy = config.sortBy ?? 'latest';
       const valButtonText = config.buttonText ?? 'Xem tất cả kèo';
       const valCornerRadius = config.cornerRadius ?? 'lg';
@@ -221,6 +230,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
       setShowLevel(valShowLevel);
       setShowPrice(valShowPrice);
       setShowDistance(valShowDistance);
+      setShowSearch(valShowSearch);
+      setShowLocationFilters(valShowLocationFilters);
+      setShowLevelFilter(valShowLevelFilter);
       setSortBy(valSortBy);
       setButtonText(valButtonText);
       setCornerRadius(valCornerRadius);
@@ -247,6 +259,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
           showLevel: valShowLevel,
           showPrice: valShowPrice,
           showDistance: valShowDistance,
+          showSearch: valShowSearch,
+          showLocationFilters: valShowLocationFilters,
+          showLevelFilter: valShowLevelFilter,
           sortBy: valSortBy,
           buttonText: valButtonText,
           cornerRadius: valCornerRadius,
@@ -284,6 +299,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
           showLevel,
           showPrice,
           showDistance,
+          showSearch,
+          showLocationFilters,
+          showLevelFilter,
           sortBy,
           buttonText,
           cornerRadius,
@@ -329,6 +347,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
     showLevel,
     showPrice,
     showDistance,
+    showSearch,
+    showLocationFilters,
+    showLevelFilter,
     sortBy,
     buttonText,
     cornerRadius,
@@ -419,9 +440,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
             </div>
             <div>
               <p className="text-[10px] font-semibold" style={{ color: tokens.titleText }}>{match.host}</p>
-              <div className="flex items-center gap-0.5 text-[9px] text-amber-500">
+              <div className="flex items-center gap-1 text-[9px] text-amber-500 font-semibold">
                 <Star className="w-2.5 h-2.5 fill-current" />
-                <span>{match.rating}</span>
+                <span>Uy tín {match.trustCount}</span>
               </div>
             </div>
           </div>
@@ -592,6 +613,39 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
                 />
                 <span className="text-sm text-slate-600 dark:text-slate-400">Hiển thị địa điểm sân đấu</span>
               </label>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                <Label className="block mb-2 font-semibold text-slate-700 dark:text-slate-300">Search & bộ lọc</Label>
+                <div className="space-y-3">
+                  <label className="flex items-center gap-3 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showSearch}
+                      onChange={(e) => setShowSearch(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 border-slate-300"
+                    />
+                    <span className="text-sm text-slate-600 dark:text-slate-400">Hiển thị ô tìm kiếm</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showLocationFilters}
+                      onChange={(e) => setShowLocationFilters(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 border-slate-300"
+                    />
+                    <span className="text-sm text-slate-600 dark:text-slate-400">Hiển thị lọc tỉnh/huyện/xã</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showLevelFilter}
+                      onChange={(e) => setShowLevelFilter(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 border-slate-300"
+                    />
+                    <span className="text-sm text-slate-600 dark:text-slate-400">Hiển thị lọc trình độ</span>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
         </HomeComponentDisplaySettingsSection>
@@ -675,6 +729,41 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
                   {showSubtitle && headerSubtitle && (
                     <p className="text-sm mt-2" style={{ color: tokens.bodyText }}>{headerSubtitle}</p>
                   )}
+                </div>
+              )}
+
+              {(showSearch || showLocationFilters || showLevelFilter) && (
+                <div className="mb-6 rounded-2xl border p-3" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
+                  <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
+                    {showSearch && (
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <div className="h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm leading-10 text-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                          Tìm sân, tên kèo, khu vực...
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {showLocationFilters && (
+                        <>
+                          <div className="h-10 min-w-[130px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                            Tỉnh/Thành
+                          </div>
+                          <div className="h-10 min-w-[130px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                            Quận/Huyện
+                          </div>
+                          <div className="h-10 min-w-[130px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                            Phường/Xã
+                          </div>
+                        </>
+                      )}
+                      {showLevelFilter && (
+                        <div className="h-10 min-w-[120px] rounded-xl border border-slate-200 bg-white px-3 text-sm leading-10 text-slate-500 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                          Trình độ
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 

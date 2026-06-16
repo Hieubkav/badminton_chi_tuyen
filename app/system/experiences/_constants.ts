@@ -165,9 +165,9 @@ export const systemExperiences: SystemExperience[] = [
     title: 'Tìm kiếm & Bộ lọc',
   },
   {
-    description: 'Cấu hình trải nghiệm hiển thị danh sách kèo đấu, chi phí, trình độ, khoảng cách.',
-    href: '/system/experiences/matches',
+    description: 'Layout, filters, search cho danh sách kèo đấu, chi phí, trình độ, khoảng cách.',
+    href: '/system/experiences/matches-list',
     icon: RacketIcon as unknown as LucideIcon,
-    title: 'Trải nghiệm Ghép kèo',
+    title: 'Danh sách Ghép kèo',
   },
 ];

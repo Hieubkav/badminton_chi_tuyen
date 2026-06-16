@@ -13,6 +13,7 @@ import {
   User,
 } from 'lucide-react';
 import { getAccountProfileColors, type AccountProfileColorMode } from '@/components/site/account/profile/colors';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 
 type AccountProfilePreviewProps = {
   layoutStyle: 'card' | 'sidebar' | 'compact';
@@ -50,6 +51,12 @@ const ACTIONS = [
     label: 'Giỏ hàng của tôi',
     description: 'Quản lý giỏ hàng của bạn',
     icon: ShoppingCart,
+  },
+  {
+    id: 'matches',
+    label: 'Kèo của tôi',
+    description: 'Quản lý kèo bạn làm chủ thớt',
+    icon: RacketIcon,
   },
 ];
 

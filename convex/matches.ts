@@ -63,6 +63,13 @@ const publicMatchItemDoc = v.object({
   locationName: v.string(),
   address: v.optional(v.string()),
   district: v.string(),
+  provinceCode: v.optional(v.string()),
+  provinceName: v.optional(v.string()),
+  districtCode: v.optional(v.string()),
+  districtName: v.optional(v.string()),
+  wardCode: v.optional(v.string()),
+  wardName: v.optional(v.string()),
+  addressDetail: v.optional(v.string()),
   latitude: v.optional(v.number()),
   longitude: v.optional(v.number()),
   startTime: v.number(),
@@ -77,6 +84,7 @@ const publicMatchItemDoc = v.object({
   createdAt: v.number(),
   updatedAt: v.number(),
   availableSlots: v.number(),
+  hostLikeCount: v.number(),
 });
 
 const adminMatchItemDoc = v.object({
@@ -89,6 +97,13 @@ const adminMatchItemDoc = v.object({
   locationName: v.string(),
   address: v.optional(v.string()),
   district: v.string(),
+  provinceCode: v.optional(v.string()),
+  provinceName: v.optional(v.string()),
+  districtCode: v.optional(v.string()),
+  districtName: v.optional(v.string()),
+  wardCode: v.optional(v.string()),
+  wardName: v.optional(v.string()),
+  addressDetail: v.optional(v.string()),
   latitude: v.optional(v.number()),
   longitude: v.optional(v.number()),
   startTime: v.number(),
@@ -108,6 +123,7 @@ const adminMatchItemDoc = v.object({
 });
 
 const DEFAULT_RELIABILITY_SCORE = 100;
+const HOST_LIKE_COUNT_LIMIT = 5000;
 
 const trimOptional = (value?: string) => {
   const trimmed = value?.trim();
@@ -198,6 +214,44 @@ function withAvailableSlots(match: Doc<"matches">) {
   };
 }
 
+async function getHostLikeCount(ctx: QueryCtx | MutationCtx, hostId: Id<"customers">) {
+  const likes = await ctx.db
+    .query("matchHostLikes")
+    .withIndex("by_hostId", (q) => q.eq("hostId", hostId))
+    .take(HOST_LIKE_COUNT_LIMIT);
+  return likes.length;
+}
+
+async function getHostLikeCountMap(ctx: QueryCtx, matches: Doc<"matches">[]) {
+  const hostIds = [...new Set(matches.map((match) => match.hostId))];
+  const entries = await Promise.all(hostIds.map(async (hostId) => [hostId, await getHostLikeCount(ctx, hostId)] as const));
+  return new Map(entries);
+}
+
+async function withPublicMatchMeta(ctx: QueryCtx, matches: Doc<"matches">[]) {
+  const hostLikeCounts = await getHostLikeCountMap(ctx, matches);
+  return matches.map((match) => ({
+    ...withAvailableSlots(match),
+    hostLikeCount: hostLikeCounts.get(match.hostId) ?? 0,
+  }));
+}
+
+const normalizeVisitorKey = (value?: string) => {
+  const key = value?.trim();
+  if (!key || key.length < 8 || key.length > 128) {
+    return undefined;
+  }
+  return key;
+};
+
+const buildVoterKey = (customer: Doc<"customers"> | null, visitorKey?: string) => {
+  if (customer) {
+    return `customer:${customer._id}`;
+  }
+  const normalizedVisitorKey = normalizeVisitorKey(visitorKey);
+  return normalizedVisitorKey ? `guest:${normalizedVisitorKey}` : undefined;
+};
+
 export const listPublic = query({
   args: {
     district: v.optional(v.string()),
@@ -230,7 +284,7 @@ export const listPublic = query({
         })
         .filter((q) => q.gt(q.field("startTime"), now))
         .take(limit);
-      return results.map(withAvailableSlots);
+      return await withPublicMatchMeta(ctx, results);
     }
 
     if (district && level) {
@@ -240,7 +294,7 @@ export const listPublic = query({
           q.eq("sport", "badminton").eq("district", district).eq("levelRequired", level).eq("status", "open").gt("startTime", now)
         )
         .take(limit);
-      return results.map(withAvailableSlots);
+      return await withPublicMatchMeta(ctx, results);
     }
 
     if (district) {
@@ -250,7 +304,7 @@ export const listPublic = query({
           q.eq("sport", "badminton").eq("district", district).eq("status", "open").gt("startTime", now)
         )
         .take(limit);
-      return results.map(withAvailableSlots);
+      return await withPublicMatchMeta(ctx, results);
     }
 
     if (level) {
@@ -260,14 +314,14 @@ export const listPublic = query({
           q.eq("sport", "badminton").eq("levelRequired", level).eq("status", "open").gt("startTime", now)
         )
         .take(limit);
-      return results.map(withAvailableSlots);
+      return await withPublicMatchMeta(ctx, results);
     }
 
     const results = await ctx.db
       .query("matches")
       .withIndex("by_sport_status_startTime", (q) => q.eq("sport", "badminton").eq("status", "open").gt("startTime", now))
       .take(limit);
-    return results.map(withAvailableSlots);
+    return await withPublicMatchMeta(ctx, results);
   },
   returns: v.array(publicMatchItemDoc),
 });
@@ -276,6 +330,7 @@ export const getPublic = query({
   args: {
     id: v.id("matches"),
     token: v.optional(v.string()),
+    visitorKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const match = await ctx.db.get(args.id);
@@ -283,7 +338,7 @@ export const getPublic = query({
       return null;
     }
 
-    const [viewer, host, approvedParticipants, pendingParticipantsRaw] = await Promise.all([
+    const [viewer, host, approvedParticipants, pendingParticipantsRaw, hostLikeCount] = await Promise.all([
       resolveOptionalCustomer(ctx, args.token),
       ctx.db.get(match.hostId),
       ctx.db
@@ -294,6 +349,7 @@ export const getPublic = query({
         .query("matchParticipants")
         .withIndex("by_matchId_status", (q) => q.eq("matchId", args.id).eq("status", "pending"))
         .take(100),
+      getHostLikeCount(ctx, match.hostId),
     ]);
 
     const viewerId = viewer?._id;
@@ -315,6 +371,13 @@ export const getPublic = query({
           reliabilityScore: (await getProfileOrDefault(ctx, participant.customerId)).reliabilityScore,
         })))
       : [];
+    const voterKey = buildVoterKey(viewer, args.visitorKey);
+    const currentHostLike = voterKey
+      ? await ctx.db
+          .query("matchHostLikes")
+          .withIndex("by_matchId_voterKey", (q) => q.eq("matchId", args.id).eq("voterKey", voterKey))
+          .unique()
+      : null;
 
     return {
       currentParticipant,
@@ -324,12 +387,17 @@ export const getPublic = query({
             avatar: host.avatar,
             name: host.name,
             reliabilityScore: hostProfile.reliabilityScore,
+            hostLikeCount,
           }
         : null,
       isHost,
-      match: withAvailableSlots(match),
+      match: {
+        ...withAvailableSlots(match),
+        hostLikeCount,
+      },
       participants,
       pendingParticipants,
+      viewerLikedHost: Boolean(currentHostLike),
     };
   },
   returns: v.union(
@@ -340,11 +408,13 @@ export const getPublic = query({
         avatar: v.optional(v.string()),
         name: v.string(),
         reliabilityScore: v.number(),
+        hostLikeCount: v.number(),
       }), v.null()),
       isHost: v.boolean(),
       match: publicMatchItemDoc,
       participants: v.array(participantWithProfileDoc),
       pendingParticipants: v.array(participantWithProfileDoc),
+      viewerLikedHost: v.boolean(),
     }),
     v.null()
   ),
@@ -567,6 +637,73 @@ export const leave = mutation({
     return null;
   },
   returns: v.null(),
+});
+
+export const toggleHostLike = mutation({
+  args: {
+    matchId: v.id("matches"),
+    token: v.optional(v.string()),
+    visitorKey: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const viewer = args.token ? await resolveCustomerByToken(ctx, args.token) : null;
+    const voterKey = buildVoterKey(viewer, args.visitorKey);
+    if (!voterKey) {
+      throw new Error("Không xác định được người gửi uy tín");
+    }
+
+    const match = await ctx.db.get(args.matchId);
+    if (!match) {
+      throw new Error("Kèo không tồn tại");
+    }
+
+    const existing = await ctx.db
+      .query("matchHostLikes")
+      .withIndex("by_matchId_voterKey", (q) => q.eq("matchId", args.matchId).eq("voterKey", voterKey))
+      .unique();
+    if (existing) {
+      await ctx.db.delete(existing._id);
+      return {
+        hostLikeCount: await getHostLikeCount(ctx, match.hostId),
+        liked: false,
+      };
+    }
+
+    await ctx.db.insert("matchHostLikes", {
+      matchId: args.matchId,
+      hostId: match.hostId,
+      voterKey,
+      voterCustomerId: viewer?._id,
+      createdAt: Date.now(),
+    });
+
+    return {
+      hostLikeCount: await getHostLikeCount(ctx, match.hostId),
+      liked: true,
+    };
+  },
+  returns: v.object({
+    hostLikeCount: v.number(),
+    liked: v.boolean(),
+  }),
+});
+
+export const listMyHosted = query({
+  args: {
+    token: v.string(),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const customer = await resolveCustomerByToken(ctx, args.token);
+    const limit = Math.min(args.limit ?? 20, 100);
+    const matches = await ctx.db
+      .query("matches")
+      .withIndex("by_hostId_startTime", (q) => q.eq("hostId", customer._id))
+      .order("desc")
+      .take(limit);
+    return await withPublicMatchMeta(ctx, matches);
+  },
+  returns: v.array(publicMatchItemDoc),
 });
 
 export const listAdminWithOffset = query({

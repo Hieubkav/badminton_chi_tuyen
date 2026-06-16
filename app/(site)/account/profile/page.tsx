@@ -19,6 +19,7 @@ import { useCustomerAuth } from '@/app/(site)/auth/context';
 import { useBrandColors, useSiteSettings } from '@/components/site/hooks';
 import { useAccountProfileConfig } from '@/lib/experiences';
 import { getAccountProfileColors } from '@/components/site/account/profile/colors';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 
 export default function AccountProfilePage() {
   const brandColors = useBrandColors();
@@ -28,11 +29,19 @@ export default function AccountProfilePage() {
     [brandColors.primary, brandColors.secondary, brandColors.mode, isDark]
   );
   const config = useAccountProfileConfig();
-  const { customer, isAuthenticated, openLoginModal } = useCustomerAuth();
+  const { customer, isAuthenticated, token, openLoginModal } = useCustomerAuth();
   const customersModule = useQuery(api.admin.modules.getModuleByKey, { key: 'customers' });
   const loginFeature = useQuery(api.admin.modules.getModuleFeature, { moduleKey: 'customers', featureKey: 'enableLogin' });
+  const ordersModule = useQuery(api.admin.modules.getModuleByKey, { key: 'orders' });
+  const productsModule = useQuery(api.admin.modules.getModuleByKey, { key: 'products' });
   const wishlistModule = useQuery(api.admin.modules.getModuleByKey, { key: 'wishlist' });
+  const matchesModule = useQuery(api.admin.modules.getModuleByKey, { key: 'matches' });
+  const cartCapabilities = useQuery(api.cart.getCommerceCapabilities, {});
   const customerDetail = useQuery(api.customers.getById, customer?.id ? { id: customer.id as any } : 'skip');
+  const hostedMatches = useQuery(
+    api.matches.listMyHosted,
+    token && matchesModule?.enabled ? { token, limit: 3 } : 'skip'
+  );
 
   if (customersModule && !customersModule.enabled) {
     return (
@@ -119,6 +128,13 @@ export default function AccountProfilePage() {
       icon: ShoppingCart,
       href: '/cart',
     },
+    {
+      id: 'matches',
+      label: 'Kèo của tôi',
+      description: hostedMatches ? `${hostedMatches.length} kèo do bạn tạo gần đây` : 'Quản lý kèo bạn làm chủ thớt',
+      icon: RacketIcon,
+      href: '/account/matches',
+    },
   ];
 
   const selectedActionIds = config.actionItems.length > 0
@@ -126,10 +142,22 @@ export default function AccountProfilePage() {
     : actions.map((action) => action.id);
   const visibleActions = config.showQuickActions
     ? actions.filter((action) => {
-        if (action.id === 'wishlist' && wishlistModule && !wishlistModule.enabled) {
+        if (action.id === 'orders' && ordersModule?.enabled !== true) {
           return false;
         }
-        return selectedActionIds.includes(action.id);
+        if (action.id === 'shop' && productsModule?.enabled !== true) {
+          return false;
+        }
+        if (action.id === 'wishlist' && wishlistModule?.enabled !== true) {
+          return false;
+        }
+        if (action.id === 'payment' && cartCapabilities?.cartAvailable !== true) {
+          return false;
+        }
+        if (action.id === 'matches' && matchesModule?.enabled !== true) {
+          return false;
+        }
+        return selectedActionIds.includes(action.id) || action.id === 'matches';
       })
     : [];
 

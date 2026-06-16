@@ -1639,6 +1639,19 @@ export default defineSchema({
     .index("by_customerId_status", ["customerId", "status"])
     .index("by_matchId_joinedAt", ["matchId", "joinedAt"]),
 
+  // 30a. matchHostLikes - Lượt uy tín dành cho chủ kèo
+  matchHostLikes: defineTable({
+    matchId: v.id("matches"),
+    hostId: v.id("customers"),
+    voterKey: v.string(),
+    voterCustomerId: v.optional(v.id("customers")),
+    createdAt: v.number(),
+  })
+    .index("by_matchId", ["matchId"])
+    .index("by_hostId", ["hostId"])
+    .index("by_matchId_voterKey", ["matchId", "voterKey"])
+    .index("by_hostId_voterKey", ["hostId", "voterKey"]),
+
   // 28. promotions - Khuyến mãi & Voucher
   promotions: defineTable({
     applicableIds: v.optional(v.array(v.string())),

@@ -21,5 +21,6 @@ export { ContactPreview } from './previews/ContactPreview';
 export { ErrorPagesPreview } from './previews/ErrorPagesPreview';
 export { SearchFilterPreview } from './previews/SearchFilterPreview';
 export { PromotionsListPreview } from './previews/PromotionsListPreview';
+export { MatchesListPreview } from './previews/MatchesListPreview';
 export { AccountOrdersPreview } from './previews/AccountOrdersPreview';
 export { AccountProfilePreview } from './previews/AccountProfilePreview';

@@ -51,13 +51,14 @@ const DEFAULT_CONFIG: AccountProfileExperienceConfig = {
   showQuickActions: true,
   showContactInfo: true,
   showAddress: true,
-  actionItems: ['orders', 'shop', 'wishlist'],
+  actionItems: ['orders', 'shop', 'wishlist', 'matches'],
 };
 
 const ACTION_OPTIONS = [
   { value: 'orders', label: 'Đơn hàng' },
   { value: 'shop', label: 'Mua sắm' },
   { value: 'wishlist', label: 'Yêu thích' },
+  { value: 'matches', label: 'Kèo của tôi' },
 ];
 
 const ACTION_OPTION_VALUES = ACTION_OPTIONS.map((option) => option.value);

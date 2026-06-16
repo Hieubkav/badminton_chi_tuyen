@@ -863,7 +863,7 @@ export default function ExperiencesPage() {
                     Đồng bộ nhanh Layout cho tất cả danh sách
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-lg">
-                    Áp dụng nhanh một kiểu layout chung cho toàn bộ các trang danh sách (Bài viết, Khóa học, Tài nguyên, Dịch vụ, Dự án, Sản phẩm).
+                    Áp dụng nhanh một kiểu layout chung cho toàn bộ các trang danh sách (Bài viết, Khóa học, Tài nguyên, Dịch vụ, Dự án, Sản phẩm, Ghép kèo).
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2.5 items-center">
