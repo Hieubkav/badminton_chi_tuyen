@@ -4,6 +4,7 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Id } from '@/convex/_generated/dataModel';
 import { ChevronDown, ChevronRight, Eye, Heart, LogOut, Mail, Package, Phone, Search, ShoppingCart, User, Moon } from 'lucide-react';
 import { Card, CardContent, cn } from '@/app/admin/components/ui';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { getMenuColors, resolveMenuLayerColors, type MenuColorMode, type MenuColors, type MenuLayerColorConfig } from '@/components/site/header/colors';
 import { buildMenuTree, type MenuTreeNode } from '@/lib/utils/menu-tree';
 
@@ -91,6 +92,7 @@ export type HeaderMenuPreviewProps = {
   postsEnabled: boolean;
   servicesEnabled: boolean;
   coursesEnabled?: boolean;
+  matchesEnabled?: boolean;
 };
 
 export function HeaderMenuPreview({
@@ -111,6 +113,7 @@ export function HeaderMenuPreview({
   postsEnabled,
   servicesEnabled,
   coursesEnabled = false,
+  matchesEnabled = false,
 }: HeaderMenuPreviewProps) {
   const [isDark, setIsDark] = useState(false);
 
@@ -288,6 +291,7 @@ export function HeaderMenuPreview({
     storeSystem: '/stores',
     accountProfile: '/account/profile',
     accountOrders: '/account/orders',
+    accountMatches: '/account/matches',
   }), [ctaHref]);
 
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
@@ -440,14 +444,26 @@ export function HeaderMenuPreview({
               <User size={16} />
               Thông tin tài khoản
             </a>
-            <a
-              href={defaultLinks.accountOrders}
-              className="flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-[var(--menu-dropdown-hover-bg)] hover:text-[var(--menu-dropdown-hover-text)]"
-              style={{ color: tokens.dropdownItemText, ...menuVars }}
-            >
-              <Package size={16} />
-              Đơn hàng của tôi
-            </a>
+            {ordersEnabled && (
+              <a
+                href={defaultLinks.accountOrders}
+                className="flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-[var(--menu-dropdown-hover-bg)] hover:text-[var(--menu-dropdown-hover-text)]"
+                style={{ color: tokens.dropdownItemText, ...menuVars }}
+              >
+                <Package size={16} />
+                Đơn hàng của tôi
+              </a>
+            )}
+            {matchesEnabled && (
+              <a
+                href={defaultLinks.accountMatches}
+                className="flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-[var(--menu-dropdown-hover-bg)] hover:text-[var(--menu-dropdown-hover-text)]"
+                style={{ color: tokens.dropdownItemText, ...menuVars }}
+              >
+                <RacketIcon size={16} />
+                Kèo của tôi
+              </a>
+            )}
             <a
               href={defaultLinks.wishlist}
               className="flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-[var(--menu-dropdown-hover-bg)] hover:text-[var(--menu-dropdown-hover-text)]"

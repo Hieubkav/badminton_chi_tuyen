@@ -13,6 +13,7 @@ import { ArrowLeft, ChevronDown, ChevronRight, Heart, LogOut, Mail, Package, Pho
 import { CartIcon } from './CartIcon';
 import { useCustomerAuth } from '@/app/(site)/auth/context';
 import { getMenuColors, resolveMenuLayerColors, type MenuColors, type MenuLayerColorConfig } from './header/colors';
+import { RacketIcon } from '@/components/icons/RacketIcon';
 import { buildMenuTree, type MenuTreeNode } from '@/lib/utils/menu-tree';
 
 interface MenuItem {
@@ -45,6 +46,7 @@ export type HeaderInitialData = {
     customers?: boolean;
     orders?: boolean;
     customerLogin?: boolean;
+    matches?: boolean;
   };
 };
 
@@ -298,6 +300,7 @@ export function Header({
   const customersModule = useQuery(api.admin.modules.getModuleByKey, staticMode ? 'skip' : { key: 'customers' });
   const ordersModule = useQuery(api.admin.modules.getModuleByKey, staticMode ? 'skip' : { key: 'orders' });
   const productsModule = useQuery(api.admin.modules.getModuleByKey, staticMode ? 'skip' : { key: 'products' });
+  const matchesModule = useQuery(api.admin.modules.getModuleByKey, staticMode ? 'skip' : { key: 'matches' });
   const postsModule = useQuery(api.admin.modules.getModuleByKey, staticMode ? 'skip' : { key: 'posts' });
   const servicesModule = useQuery(api.admin.modules.getModuleByKey, staticMode ? 'skip' : { key: 'services' });
   const coursesModule = useQuery(api.admin.modules.getModuleByKey, staticMode ? 'skip' : { key: 'courses' });
@@ -343,6 +346,7 @@ export function Header({
   const cartEnabled = cartModule?.enabled ?? initialData?.modules?.cart ?? false;
   const wishlistEnabled = wishlistModule?.enabled ?? initialData?.modules?.wishlist ?? false;
   const ordersEnabled = ordersModule?.enabled ?? initialData?.modules?.orders ?? false;
+  const matchesEnabled = matchesModule?.enabled ?? initialData?.modules?.matches ?? false;
   const productsEnabled = productsModule?.enabled ?? initialData?.modules?.products ?? (staticMode ? Boolean(config.search?.searchProducts) : false);
   const postsEnabled = postsModule?.enabled ?? initialData?.modules?.posts ?? (staticMode ? Boolean(config.search?.searchPosts) : false);
   const servicesEnabled = servicesModule?.enabled ?? initialData?.modules?.services ?? (staticMode ? Boolean(config.search?.searchServices) : false);
@@ -821,15 +825,28 @@ export function Header({
               <User size={16} />
               Thông tin tài khoản
             </Link>
-            <Link
-              href={DEFAULT_LINKS.accountOrders}
-              onClick={() => { setUserMenuOpen(false); }}
-              className="flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-[var(--menu-dropdown-hover-bg)]"
-              style={{ color: tokens.dropdownItemText, ...menuVars }}
-            >
-              <Package size={16} />
-              Đơn hàng của tôi
-            </Link>
+            {ordersEnabled && (
+              <Link
+                href={DEFAULT_LINKS.accountOrders}
+                onClick={() => { setUserMenuOpen(false); }}
+                className="flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-[var(--menu-dropdown-hover-bg)]"
+                style={{ color: tokens.dropdownItemText, ...menuVars }}
+              >
+                <Package size={16} />
+                Đơn hàng của tôi
+              </Link>
+            )}
+            {matchesEnabled && (
+              <Link
+                href="/account/matches"
+                onClick={() => { setUserMenuOpen(false); }}
+                className="flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-[var(--menu-dropdown-hover-bg)]"
+                style={{ color: tokens.dropdownItemText, ...menuVars }}
+              >
+                <RacketIcon size={16} />
+                Kèo của tôi
+              </Link>
+            )}
             {wishlistEnabled && (
               <Link
                 href={DEFAULT_LINKS.wishlist}

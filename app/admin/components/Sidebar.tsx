@@ -164,15 +164,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
     if (pathname.startsWith('/admin/projects') || pathname.startsWith('/admin/project-categories')) {
       return 'Dự án';
     }
+    const productsEnabled = isModuleEnabled('products');
+    const matchesEnabled = isModuleEnabled('matches');
+
     if (
       pathname.startsWith('/admin/products') ||
       pathname.startsWith('/admin/categories') ||
       pathname.startsWith('/admin/product-options') ||
-      pathname.startsWith('/admin/customers') ||
       pathname.startsWith('/admin/reviews') ||
       pathname.startsWith('/admin/orders') ||
       pathname.startsWith('/admin/wishlist')
     ) {
+      return 'Bán hàng & sản phẩm';
+    }
+    if (pathname.startsWith('/admin/customers')) {
+      if (!productsEnabled && matchesEnabled) {
+        return 'Ghép kèo';
+      }
       return 'Bán hàng & sản phẩm';
     }
     if (pathname.startsWith('/admin/users') || pathname.startsWith('/admin/roles')) {
@@ -188,10 +196,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
       return 'Dịch vụ';
     }
     if (pathname.startsWith('/admin/matches')) {
-      return 'Cộng đồng';
+      return 'Ghép kèo';
     }
     return null;
-  }, [pathname]);
+  }, [pathname, isModuleEnabled]);
 
   const currentExpandedMenu = expandedMenu ?? activeMenu;
 
@@ -215,7 +223,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
   const showProjectsSection = isModuleEnabled('projects');
   const showServicesSection = isModuleEnabled('services');
   const showBookingsSection = isModuleEnabled('bookings');
-  const showCommerceSection = isModuleEnabled('products') || isModuleEnabled('customers') || isModuleEnabled('orders') || isModuleEnabled('wishlist');
+  const showCommerceSection = isModuleEnabled('products') || isModuleEnabled('orders') || isModuleEnabled('wishlist');
   // Product reviews chỉ hiện khi products VÀ comments đều bật  
   const showProductReviews = isModuleEnabled('products') && isModuleEnabled('comments');
   const showMediaSection = isModuleEnabled('media');
@@ -481,7 +489,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
                   icon={ShoppingCart} 
                   label="Bán hàng & sản phẩm" 
                   href="/admin/products"
-                  active={isActive('/admin/products') || isActive('/admin/categories') || isActive('/admin/product-options') || isActive('/admin/customers') || isActive('/admin/reviews') || isActive('/admin/orders') || isActive('/admin/wishlist')}
+                  active={isActive('/admin/products') || isActive('/admin/categories') || isActive('/admin/product-options') || (isActive('/admin/customers') && isModuleEnabled('products')) || isActive('/admin/reviews') || isActive('/admin/orders') || isActive('/admin/wishlist')}
                   isCollapsed={isSidebarCollapsed}
                   isExpanded={currentExpandedMenu === 'Bán hàng & sản phẩm'}
                   onToggle={() =>{  handleMenuToggle('Bán hàng & sản phẩm'); }}
@@ -497,7 +505,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
                     { href: '/admin/cart', label: 'Giỏ hàng', moduleKey: 'cart' },
                     { href: '/admin/wishlist', label: 'Wishlist', moduleKey: 'wishlist' },
                     ...(showProductReviews ? [{ href: '/admin/reviews', label: 'Đánh giá sản phẩm' }] : []),
-                    { href: '/admin/customers', label: 'Khách hàng', moduleKey: 'customers' },
+                    ...(isModuleEnabled('products') ? [{ href: '/admin/customers', label: 'Khách hàng', moduleKey: 'customers' }] : []),
                   ]}
                 />
               </div>
@@ -582,12 +590,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileMenuOpen, setMobileMenuO
                     icon={RacketIcon}
                     label="Ghép kèo"
                     href="/admin/matches"
-                    active={isActive('/admin/matches')}
+                    active={isActive('/admin/matches') || (isActive('/admin/customers') && !isModuleEnabled('products'))}
                     isCollapsed={isSidebarCollapsed}
-                    isExpanded={false}
-                    onToggle={() => {}}
+                    isExpanded={currentExpandedMenu === 'Ghép kèo'}
+                    onToggle={() => {
+                      if (!isModuleEnabled('products')) {
+                        handleMenuToggle('Ghép kèo');
+                      }
+                    }}
                     pathname={pathname}
                     isModuleEnabled={isModuleEnabled}
+                    subItems={
+                      !isModuleEnabled('products')
+                        ? [
+                            { href: '/admin/matches', label: 'Ghép kèo', moduleKey: 'matches' },
+                            { href: '/admin/customers', label: 'Khách hàng', moduleKey: 'customers' },
+                          ]
+                        : undefined
+                    }
                   />
                 )}
                 
