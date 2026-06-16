@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery } from 'convex/react';
-import { CalendarDays, MapPin, Search, Trash2 } from 'lucide-react';
+import { CalendarDays, Edit2, MapPin, Plus, Search, Trash2 } from 'lucide-react';
 import { RacketIcon } from '@/components/icons/RacketIcon';
 import { toast } from 'sonner';
 import { api } from '@/convex/_generated/api';
@@ -175,14 +176,22 @@ function MatchesAdminContent() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-emerald-500/10">
-          <RacketIcon className="w-6 h-6 text-emerald-600" />
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-emerald-500/10">
+            <RacketIcon className="w-6 h-6 text-emerald-600" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Ghép kèo cầu lông</h1>
+            <p className="text-sm text-slate-500 mt-1">Moderate kèo, trạng thái và thông tin chủ thớt</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Ghép kèo cầu lông</h1>
-          <p className="text-sm text-slate-500 mt-1">Moderate kèo, trạng thái và thông tin chủ thớt</p>
-        </div>
+        <Link href="/admin/matches/create">
+          <Button className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Plus size={16} />
+            <span>Tạo kèo mới</span>
+          </Button>
+        </Link>
       </div>
 
       <Card>
@@ -263,6 +272,11 @@ function MatchesAdminContent() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
+                    <Link href={`/admin/matches/${match._id}/edit`}>
+                      <Button type="button" size="sm" variant="outline" title="Sửa chi tiết">
+                        <Edit2 size={14} />
+                      </Button>
+                    </Link>
                     {match.status !== 'cancelled' && (
                       <Button type="button" size="sm" variant="outline" onClick={() => handleStatusUpdate(match._id, 'cancelled')}>Hủy</Button>
                     )}

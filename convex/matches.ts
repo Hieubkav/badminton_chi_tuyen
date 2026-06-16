@@ -727,3 +727,173 @@ export const adjustReliabilityScore = mutation({
   },
   returns: v.null(),
 });
+
+export const createAdmin = mutation({
+  args: {
+    hostId: v.id("customers"),
+    title: v.string(),
+    district: v.string(),
+    locationName: v.string(),
+    address: v.optional(v.string()),
+    provinceCode: v.optional(v.string()),
+    provinceName: v.optional(v.string()),
+    districtCode: v.optional(v.string()),
+    districtName: v.optional(v.string()),
+    wardCode: v.optional(v.string()),
+    wardName: v.optional(v.string()),
+    addressDetail: v.optional(v.string()),
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    startTime: v.number(),
+    endTime: v.number(),
+    maxPlayers: v.number(),
+    pricePerPlayer: v.number(),
+    levelRequired: matchLevel,
+    status: v.optional(matchStatus),
+  },
+  handler: async (ctx, args) => {
+    const customer = await ctx.db.get(args.hostId);
+    if (!customer) {
+      throw new Error("Không tìm thấy khách hàng làm chủ thớt");
+    }
+    await ensurePlayerProfile(ctx, customer._id);
+
+    const title = args.title.trim();
+    const locationName = args.locationName.trim();
+    const district = (args.districtName || args.provinceName || args.district).trim();
+    if (!title || !locationName || !district) {
+      throw new Error("Vui lòng nhập đủ tiêu đề, sân và khu vực (Quận/Huyện hoặc Tỉnh/Thành)");
+    }
+    if (args.maxPlayers < 1 || args.maxPlayers > 20) {
+      throw new Error("Số người cần tuyển phải từ 1 đến 20");
+    }
+    if (args.endTime <= args.startTime) {
+      throw new Error("Giờ kết thúc phải sau giờ bắt đầu");
+    }
+    if (args.pricePerPlayer < 0) {
+      throw new Error("Chi phí không hợp lệ");
+    }
+
+    const now = Date.now();
+
+    return await ctx.db.insert("matches", {
+      sport: "badminton",
+      hostId: customer._id,
+      hostName: customer.name,
+      title,
+      locationName,
+      address: trimOptional(args.address),
+      district,
+      provinceCode: trimOptional(args.provinceCode),
+      provinceName: trimOptional(args.provinceName),
+      districtCode: trimOptional(args.districtCode),
+      districtName: trimOptional(args.districtName),
+      wardCode: trimOptional(args.wardCode),
+      wardName: trimOptional(args.wardName),
+      addressDetail: trimOptional(args.addressDetail),
+      latitude: args.latitude,
+      longitude: args.longitude,
+      startTime: args.startTime,
+      endTime: args.endTime,
+      maxPlayers: Math.round(args.maxPlayers),
+      approvedCount: 0,
+      pendingCount: 0,
+      pricePerPlayer: Math.round(args.pricePerPlayer),
+      levelRequired: args.levelRequired,
+      status: args.status ?? "open",
+      searchText: buildSearchText({ district, locationName, title }),
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+  returns: v.id("matches"),
+});
+
+export const updateAdmin = mutation({
+  args: {
+    id: v.id("matches"),
+    hostId: v.id("customers"),
+    title: v.string(),
+    district: v.string(),
+    locationName: v.string(),
+    address: v.optional(v.string()),
+    provinceCode: v.optional(v.string()),
+    provinceName: v.optional(v.string()),
+    districtCode: v.optional(v.string()),
+    districtName: v.optional(v.string()),
+    wardCode: v.optional(v.string()),
+    wardName: v.optional(v.string()),
+    addressDetail: v.optional(v.string()),
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    startTime: v.number(),
+    endTime: v.number(),
+    maxPlayers: v.number(),
+    pricePerPlayer: v.number(),
+    levelRequired: matchLevel,
+    status: matchStatus,
+  },
+  handler: async (ctx, args) => {
+    const match = await ctx.db.get(args.id);
+    if (!match) {
+      throw new Error("Không tìm thấy kèo đấu");
+    }
+    const customer = await ctx.db.get(args.hostId);
+    if (!customer) {
+      throw new Error("Không tìm thấy khách hàng làm chủ thớt");
+    }
+    await ensurePlayerProfile(ctx, customer._id);
+
+    const title = args.title.trim();
+    const locationName = args.locationName.trim();
+    const district = (args.districtName || args.provinceName || args.district).trim();
+    if (!title || !locationName || !district) {
+      throw new Error("Vui lòng nhập đủ tiêu đề, sân và khu vực (Quận/Huyện hoặc Tỉnh/Thành)");
+    }
+    if (args.maxPlayers < 1 || args.maxPlayers > 20) {
+      throw new Error("Số người cần tuyển phải từ 1 đến 20");
+    }
+    if (args.endTime <= args.startTime) {
+      throw new Error("Giờ kết thúc phải sau giờ bắt đầu");
+    }
+    if (args.pricePerPlayer < 0) {
+      throw new Error("Chi phí không hợp lệ");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(args.id, {
+      hostId: customer._id,
+      hostName: customer.name,
+      title,
+      locationName,
+      address: trimOptional(args.address),
+      district,
+      provinceCode: trimOptional(args.provinceCode),
+      provinceName: trimOptional(args.provinceName),
+      districtCode: trimOptional(args.districtCode),
+      districtName: trimOptional(args.districtName),
+      wardCode: trimOptional(args.wardCode),
+      wardName: trimOptional(args.wardName),
+      addressDetail: trimOptional(args.addressDetail),
+      latitude: args.latitude,
+      longitude: args.longitude,
+      startTime: args.startTime,
+      endTime: args.endTime,
+      maxPlayers: Math.round(args.maxPlayers),
+      pricePerPlayer: Math.round(args.pricePerPlayer),
+      levelRequired: args.levelRequired,
+      status: args.status,
+      searchText: buildSearchText({ district, locationName, title }),
+      updatedAt: now,
+    });
+    return null;
+  },
+  returns: v.null(),
+});
+
+export const getById = query({
+  args: { id: v.id("matches") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.id);
+  },
+});
