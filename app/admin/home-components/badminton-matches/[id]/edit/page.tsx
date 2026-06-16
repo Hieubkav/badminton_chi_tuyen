@@ -12,7 +12,7 @@ import { HeaderConfigSection } from '../../../_shared/components/HeaderConfigSec
 import { useFormSectionsState } from '../../../_shared/hooks/useFormSectionsState';
 import { DEFAULT_SECTION_SPACING, type SectionSpacing } from '../../../_shared/types/sectionSpacing';
 import { Label } from '@/app/admin/components/ui';
-import { Calendar, Loader2, MapPin, Star, Users, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Calendar, Loader2, MapPin, Star, Users, ChevronLeft, ChevronRight, Search, Plus, LocateFixed } from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { toast } from 'sonner';
 import { PreviewWrapper, usePreviewDark } from '../../../_shared/components/PreviewWrapper';
@@ -20,6 +20,8 @@ import { usePreviewDevice, deviceWidths } from '../../../_shared/hooks/usePrevie
 import { BrowserFrame } from '../../../_shared/components/BrowserFrame';
 import { getMatchesColorTokens } from '../../../badminton-matches/_lib/colors';
 import { MATCH_LEVEL_LABELS } from '@/lib/matches/constants';
+import { MatchCountdown } from '@/components/matches/MatchCountdown';
+
 
 // New shared components for consistency
 import { TypeColorOverrideCard } from '../../../_shared/components/TypeColorOverrideCard';
@@ -387,6 +389,33 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
         ? 'rounded-sm' 
         : 'rounded-xl';
 
+    // Giả lập startTime, endTime và distanceKm trong Preview
+    let mockStartTime = Date.now() + 2 * 60 * 60 * 1000;
+    let mockEndTime = mockStartTime + 2 * 60 * 60 * 1000;
+    let mockStatus = 'open';
+    let mockDistanceKm: number | null = null;
+
+    if (match.id === '1') {
+      mockStartTime = Date.now() + 2 * 60 * 60 * 1000; // Còn 2 giờ
+      mockEndTime = mockStartTime + 2 * 60 * 60 * 1000;
+    } else if (match.id === '2') {
+      mockStartTime = Date.now() + 28 * 60 * 60 * 1000; // Còn 1 ngày 4 giờ
+      mockEndTime = mockStartTime + 2 * 60 * 60 * 1000;
+    } else if (match.id === '3') {
+      mockStartTime = Date.now() - 30 * 60 * 1000; // Đang diễn ra
+      mockEndTime = mockStartTime + 2 * 60 * 60 * 1000;
+    } else if (match.id === '4') {
+      mockStartTime = Date.now() + 45 * 60 * 1000; // Còn 45 phút
+      mockEndTime = mockStartTime + 2 * 60 * 60 * 1000;
+      mockDistanceKm = 1.2;
+    } else if (match.id === '5') {
+      mockStartTime = Date.now() - 5 * 60 * 60 * 1000; // Đã diễn ra
+      mockEndTime = mockStartTime + 2 * 60 * 60 * 1000;
+    } else if (match.id === '6') {
+      mockStartTime = Date.now() + 12 * 60 * 60 * 1000; // Còn 12 giờ
+      mockEndTime = mockStartTime + 2 * 60 * 60 * 1000;
+    }
+
     return (
       <div 
         key={match.id}
@@ -411,7 +440,9 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
                 {match.level}
               </span>
             )}
+            <MatchCountdown startTime={mockStartTime} endTime={mockEndTime} status={mockStatus} />
           </div>
+
 
           <h3 className="font-bold text-base mb-2 line-clamp-2" style={{ color: tokens.titleText }}>
             {match.title}
@@ -428,6 +459,13 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
                 <span className="line-clamp-1">{match.address}</span>
               </div>
             )}
+            {mockDistanceKm !== null && (
+              <div className="flex items-center gap-2 text-[10px] font-semibold" style={{ color: brandColor }}>
+                <LocateFixed className="w-3.5 h-3.5 flex-shrink-0" style={{ color: brandColor }} />
+                <span>Cách bạn {mockDistanceKm.toFixed(1)}km</span>
+              </div>
+            )}
+
           </div>
         </div>
 
@@ -471,11 +509,18 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Chỉnh sửa Ghép kèo Cầu lông</h1>
           <Link href="/admin/home-components" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/matches/create"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-emerald-500 transition-colors"
+          >
+            Tạo kèo mới
+          </Link>
           <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400' : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-400'}`}>
             {active ? 'Đang hoạt động' : 'Tạm ẩn'}
           </span>
         </div>
+
       </div>
 
       <form onSubmit={onSubmit} className="space-y-6">
@@ -736,14 +781,30 @@ export default function BadmintonMatchesEditPage({ params }: { params: Promise<{
               {(showSearch || showLocationFilters || showLevelFilter) && (
                 <div className="mb-6 rounded-2xl border p-2" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    {showSearch && (
-                      <div className="relative w-full flex-none sm:w-[220px]">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                        <div className="h-9 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs leading-9 text-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e]">
-                          Tìm sân, kèo...
+                    <div className="flex items-center gap-2 flex-grow sm:flex-grow-0">
+                      {showSearch && (
+                        <div className="relative w-full flex-none sm:w-[220px]">
+                          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                          <div className="h-9 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs leading-9 text-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e]">
+                            Tìm sân, kèo...
+                          </div>
                         </div>
+                      )}
+                      <div
+                        className="h-9 inline-flex items-center justify-center gap-1 px-3.5 rounded-lg text-xs font-bold text-white shadow-sm transition-all shrink-0 cursor-pointer"
+                        style={{ backgroundColor: brandColor }}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Tạo kèo</span>
                       </div>
-                    )}
+                      <div
+                        className="h-9 inline-flex items-center justify-center gap-1 px-3 rounded-lg border text-xs font-bold transition-all shrink-0 cursor-pointer"
+                        style={{ color: brandColor, borderColor: `${brandColor}25`, backgroundColor: `${brandColor}08` }}
+                      >
+                        <LocateFixed className="w-3.5 h-3.5" />
+                        <span>Định vị gần tôi</span>
+                      </div>
+                    </div>
                     <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
                       {showLocationFilters && (
                         <>

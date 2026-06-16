@@ -10,11 +10,15 @@ import { getSectionSpacingClassName } from '@/app/admin/home-components/_shared/
 import type { HomeComponentSectionProps } from '../types';
 import { useMatchesConfig } from '@/lib/experiences';
 import { MATCH_LEVEL_LABELS, type MatchLevel } from '@/lib/matches/constants';
-import { Calendar, MapPin, Star, Users, ArrowRight, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Calendar, MapPin, Star, Users, ArrowRight, ChevronLeft, ChevronRight, Search, Plus, LocateFixed } from 'lucide-react';
+import { calculateDistanceKm, type Coordinates } from '@/lib/matches/geo';
+
 import { RacketIcon } from '@/components/icons/RacketIcon';
 import useEmblaCarousel from 'embla-carousel-react';
 import { getMatchesColorTokens } from '@/app/admin/home-components/badminton-matches/_lib/colors';
 import { SearchableSelect } from '@/components/matches/SearchableSelect';
+import { MatchCountdown } from '@/components/matches/MatchCountdown';
+
 
 type TwoLevelProvince = {
   code: number;
@@ -56,6 +60,9 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
   const [districtList, setDistrictList] = useState<AddressItem[]>([]);
   const [wardList, setWardList] = useState<AddressItem[]>([]);
   const [twoLevelData, setTwoLevelData] = useState<TwoLevelProvince[]>([]);
+  const [coords, setCoords] = useState<Coordinates | null>(null);
+  const [geoMessage, setGeoMessage] = useState('');
+
 
   const addressFormat = useMemo(() => {
     const value = settingsData?.find((setting) => setting.settingKey === 'addressFormat')?.value;
@@ -115,8 +122,33 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
     };
   }, [emblaApi, matchesData]);
 
+  const defaultRadiusKm = useMemo(() => {
+    const value = settingsData?.find((setting) => setting.settingKey === 'defaultRadiusKm')?.value;
+    return typeof value === 'number' ? value : 5;
+  }, [settingsData]);
+
+  const requestLocation = () => {
+    setGeoMessage('');
+    if (!navigator.geolocation) {
+      setGeoMessage('Trình duyệt không hỗ trợ định vị. Hãy lọc theo khu vực.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoords({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setGeoMessage(`Định vị thành công! Bán kính ${defaultRadiusKm}km.`);
+      },
+      () => setGeoMessage('Không thể lấy vị trí. Vui lòng bật GPS và thử lại.'),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
   useEffect(() => {
     let cancelled = false;
+
 
     const loadAddressData = async () => {
       if (!showLocationFilters) return;
@@ -227,8 +259,32 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
       );
     }
 
+    // Lọc theo khoảng cách GPS nếu có coords
+    if (coords) {
+      items = items
+        .map((match: any) => {
+          if (typeof match.latitude !== 'number' || typeof match.longitude !== 'number') {
+            return { ...match, distanceKm: null };
+          }
+          return {
+            ...match,
+            distanceKm: calculateDistanceKm(coords, { latitude: match.latitude, longitude: match.longitude }),
+          };
+        })
+        .filter((match: any) => match.distanceKm === null || match.distanceKm <= defaultRadiusKm);
+
+      // Sắp xếp theo khoảng cách gần nhất
+      items.sort((a: any, b: any) => {
+        if (typeof a.distanceKm === 'number' && typeof b.distanceKm === 'number') {
+          return a.distanceKm - b.distanceKm;
+        }
+        return 0;
+      });
+    }
+
     return items.slice(0, matchesLimit);
-  }, [addressFormat, districtCode, districtList, matchesData, matchesLimit, provinceCode, provinceList, showLocationFilters, twoLevelData, wardCode, wardList]);
+  }, [addressFormat, districtCode, districtList, matchesData, matchesLimit, provinceCode, provinceList, showLocationFilters, twoLevelData, wardCode, wardList, coords, defaultRadiusKm]);
+
 
   const hasFilterBar = showSearch || showLocationFilters || showLevelFilter;
 
@@ -263,6 +319,9 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
                 {getLevelLabel(match.levelRequired)}
               </span>
             )}
+            <MatchCountdown startTime={match.startTime} endTime={match.endTime} status={match.status} />
+
+
           </div>
 
           <h3 className="font-bold text-base md:text-lg mb-2.5 line-clamp-2 hover:text-emerald-600 transition-colors" style={{ color: tokens.titleText }}>
@@ -282,6 +341,13 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
                 <span className="line-clamp-1">{match.address || match.locationName}</span>
               </div>
             )}
+            {typeof match.distanceKm === 'number' && (
+              <div className="flex items-center gap-2 font-semibold" style={{ color: brandColor }}>
+                <LocateFixed className="w-4 h-4 flex-shrink-0" style={{ color: brandColor }} />
+                <span>Cách bạn khoảng {match.distanceKm.toFixed(1)}km</span>
+              </div>
+            )}
+
           </div>
         </div>
 
@@ -344,18 +410,37 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
         {hasFilterBar && (
           <div className="mt-6 rounded-2xl border p-2" style={{ backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              {showSearch && (
-                <div className="relative w-full flex-none sm:w-[220px]">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Tìm sân, kèo..."
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none transition focus:border-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e] dark:text-[#f5f5f7]"
-                  />
-                </div>
-              )}
+              <div className="flex items-center gap-2 flex-grow sm:flex-grow-0">
+                {showSearch && (
+                  <div className="relative w-full flex-none sm:w-[220px]">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      placeholder="Tìm sân, kèo..."
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none transition focus:border-slate-400 dark:border-zinc-700 dark:bg-[#1c1c1e] dark:text-[#f5f5f7]"
+                    />
+                  </div>
+                )}
+                <Link
+                  href="/matches/create"
+                  className="h-9 inline-flex items-center justify-center gap-1 px-3.5 rounded-lg text-xs font-bold text-white shadow-sm hover:opacity-90 transition-all shrink-0"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tạo kèo</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={requestLocation}
+                  className="h-9 inline-flex items-center justify-center gap-1 px-3 rounded-lg border text-xs font-bold transition-all shrink-0 hover:bg-slate-50 dark:hover:bg-slate-900"
+                  style={{ color: brandColor, borderColor: `${brandColor}25`, backgroundColor: `${brandColor}08` }}
+                >
+                  <LocateFixed className="w-3.5 h-3.5" />
+                  <span>Định vị gần tôi</span>
+                </button>
+              </div>
               <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
                 {showLocationFilters && (
                   <>
@@ -407,6 +492,14 @@ export function BadmintonMatchesSection({ config, brandColor, secondary, mode, t
             </div>
           </div>
         )}
+
+        {geoMessage && (
+          <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full animate-ping" style={{ backgroundColor: brandColor }} />
+            <span>{geoMessage}</span>
+          </div>
+        )}
+
 
         {matchesData === undefined ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">

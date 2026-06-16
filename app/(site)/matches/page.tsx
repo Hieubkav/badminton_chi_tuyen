@@ -23,6 +23,8 @@ import { useBrandColor, useSiteSettings } from '@/components/site/hooks';
 import { useMatchesConfig, type MatchesConfig } from '@/lib/experiences';
 import { SharedListLayout } from '@/components/shared/SharedListLayout';
 import { SearchableSelect } from '@/components/matches/SearchableSelect';
+import { MatchCountdown } from '@/components/matches/MatchCountdown';
+
 
 type MatchItem = Doc<'matches'> & {
   availableSlots: number;
@@ -174,6 +176,9 @@ function MatchCard({ match, config, brandColor }: { match: MatchItem; config: Ma
                 {MATCH_LEVEL_LABELS[match.levelRequired]}
               </span>
             )}
+            <MatchCountdown startTime={match.startTime} endTime={match.endTime} status={match.status} />
+
+
           </div>
 
           <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
