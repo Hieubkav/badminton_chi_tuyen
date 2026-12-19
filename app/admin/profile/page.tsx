@@ -5,7 +5,7 @@ import { AdminImage as Image } from '@/app/admin/components/AdminImage';
 import { useRouter } from 'next/navigation';
 import { Loader2, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
-import { useMutation, useQuery } from 'convex/react';
+import { useAction, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '../components/ui';
@@ -17,7 +17,7 @@ export default function AdminProfilePage() {
   const { isLoading, logout, token, user } = useAdminAuth();
   const role = useQuery(api.roles.getById, user ? { id: user.roleId as Id<'roles'> } : 'skip');
   const featuresData = useQuery(api.admin.modules.listModuleFeatures, { moduleKey: 'users' });
-  const changeMyPassword = useMutation(api.auth.changeMyPassword);
+  const changeMyPassword = useAction(api.auth.changeMyPassword);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -84,8 +84,9 @@ export default function AdminProfilePage() {
       } else {
         toast.error(result.message);
       }
-    } catch {
-      toast.error('Có lỗi xảy ra khi đổi mật khẩu');
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : '';
+      toast.error(/timed out/i.test(raw) ? 'Máy chủ phản hồi quá lâu (timeout). Vui lòng thử lại.' : 'Không thể đổi mật khẩu lúc này. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { useMutation, useQuery } from 'convex/react';
+import { useAction, useMutation, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { useRouter } from 'next/navigation';
 
@@ -56,7 +56,7 @@ export function CustomerAuthProvider({ children }: { children: React.ReactNode }
   });
   const router = useRouter();
 
-  const loginMutation = useMutation(api.auth.verifyCustomerLogin);
+  const loginAction = useAction(api.auth.verifyCustomerLogin);
   const registerMutation = useMutation(api.auth.registerCustomer);
   const logoutMutation = useMutation(api.auth.logoutCustomer);
   const identifyMutation = useMutation(api.auth.identifyCustomerAuthState);
@@ -97,15 +97,22 @@ export function CustomerAuthProvider({ children }: { children: React.ReactNode }
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const result = await loginMutation({ email, password });
+      const result = await loginAction({ email, password });
       if (result.success && result.token) {
         persistToken(result.token);
       }
       return { message: result.message, success: result.success };
-    } catch {
-      return { message: 'Có lỗi xảy ra khi đăng nhập', success: false };
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : '';
+      if (/timed out/i.test(raw)) {
+        return { message: 'Máy chủ xác thực phản hồi quá lâu (timeout). Vui lòng thử lại.', success: false };
+      }
+      if (/failed to fetch|network|connection|disconnect/i.test(raw)) {
+        return { message: 'Không thể kết nối tới máy chủ đăng nhập. Vui lòng kiểm tra mạng.', success: false };
+      }
+      return { message: 'Không thể đăng nhập lúc này. Vui lòng thử lại sau.', success: false };
     }
-  }, [loginMutation, persistToken]);
+  }, [loginAction, persistToken]);
 
   const register = useCallback(async (payload: { name: string; email: string; phone: string; password: string }) => {
     try {

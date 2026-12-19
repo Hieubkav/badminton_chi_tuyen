@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { useMutation, useQuery } from 'convex/react';
+import { useAction, useMutation, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 
 interface AdminUser {
@@ -41,7 +41,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
     return localStorage.getItem(ADMIN_TOKEN_KEY);
   });
 
-  const loginMutation = useMutation(api.auth.verifyAdminLogin);
+  const loginAction = useAction(api.auth.verifyAdminLogin);
   const logoutMutation = useMutation(api.auth.logoutAdmin);
   const cleanupExpiredTrialByToken = useMutation(api.auth.cleanupExpiredAdminTrialByToken);
   
@@ -86,16 +86,23 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const result = await loginMutation({ email, password });
+      const result = await loginAction({ email, password });
       if (result.success && result.token) {
         localStorage.setItem(ADMIN_TOKEN_KEY, result.token);
         setToken(result.token);
       }
       return { message: result.message, success: result.success };
-    } catch {
-      return { message: 'Có lỗi xảy ra khi đăng nhập', success: false };
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : '';
+      if (/timed out/i.test(raw)) {
+        return { message: 'Máy chủ xác thực phản hồi quá lâu (timeout). Vui lòng thử lại.', success: false };
+      }
+      if (/failed to fetch|network|connection|disconnect/i.test(raw)) {
+        return { message: 'Không thể kết nối tới máy chủ đăng nhập. Vui lòng kiểm tra mạng.', success: false };
+      }
+      return { message: 'Không thể đăng nhập lúc này. Vui lòng thử lại sau.', success: false };
     }
-  }, [loginMutation]);
+  }, [loginAction]);
 
   const logout = useCallback(async () => {
     if (token) {

@@ -1,9 +1,9 @@
-import { mutation, query } from "./_generated/server";
+import { action, internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { updateUserStats } from "./users";
-import { hashPassword, verifyPassword } from "./lib/password";
+import { hashPassword, needsPasswordRehash, verifyPassword } from "./lib/password";
 import { consumeRateLimit, resetRateLimit } from "./lib/rateLimit";
 import { internal } from "./_generated/api";
 import {
@@ -226,57 +226,154 @@ export const logoutSystem = mutation({
 // ADMIN AUTH - SuperAdmin and users with RBAC
 // ============================================================
 
-export const verifyAdminLogin = mutation({
+type PrepareAdminLoginResult =
+  | {
+      message: string;
+      ok: false;
+    }
+  | {
+      email: string;
+      isSuperAdmin: boolean;
+      name: string;
+      ok: true;
+      passwordHash: string;
+      roleId: Id<"roles">;
+      userId: Id<"users">;
+    };
+
+type AdminLoginResult = {
+  message: string;
+  success: boolean;
+  token?: string;
+  user?: {
+    email: string;
+    id: string;
+    isSuperAdmin: boolean;
+    name: string;
+    roleId: string;
+  };
+};
+
+export const prepareAdminLoginInternal = internalMutation({
   args: {
     email: v.string(),
-    password: v.string(),
   },
-  handler: async (ctx, args) => {
-    const loginKey = `admin:${normalizeLoginKey(args.email)}`;
+  handler: async (ctx, args): Promise<PrepareAdminLoginResult> => {
+    const trimmedEmail = args.email.trim();
+    const normalizedEmail = normalizeLoginKey(trimmedEmail);
+    const loginKey = `admin:${normalizedEmail}`;
     const rateLimit = await consumeRateLimit(ctx, loginKey, "auth");
     if (!rateLimit.allowed) {
-      return { message: "Bạn thử đăng nhập quá nhanh. Vui lòng thử lại sau.", success: false };
+      return { message: "Bạn thử đăng nhập quá nhanh. Vui lòng thử lại sau.", ok: false };
     }
 
-    const adminUser = await ctx.db
+    let adminUser = await ctx.db
       .query("users")
-      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .withIndex("by_email", (q) => q.eq("email", trimmedEmail))
       .unique();
 
-    if (!adminUser || !adminUser.passwordHash) {
-      return { message: "Email hoặc mật khẩu không đúng", success: false };
+    if (!adminUser && normalizedEmail !== trimmedEmail) {
+      adminUser = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
+        .unique();
+    }
+
+    if (!adminUser) {
+      return { message: "Tài khoản email không tồn tại trong hệ thống", ok: false };
+    }
+
+    if (!adminUser.passwordHash) {
+      return { message: "Tài khoản chưa được thiết lập mật khẩu", ok: false };
     }
 
     const role = await ctx.db.get(adminUser.roleId);
     if (!role) {
-      return { message: "Vai trò không tồn tại", success: false };
+      return { message: "Vai trò của tài khoản không tồn tại", ok: false };
     }
 
     if (role.isSuperAdmin && isTrialExpired(adminUser)) {
       await cleanupExpiredTrialUser(ctx, adminUser._id);
-      return { message: "Tài khoản dùng thử đã hết hạn", success: false };
+      return { message: "Tài khoản dùng thử đã hết hạn", ok: false };
+    }
+
+    if (adminUser.status === "Banned") {
+      return { message: "Tài khoản đã bị khóa", ok: false };
+    }
+
+    if (adminUser.status !== "Active") {
+      return { message: "Tài khoản đã bị vô hiệu hóa", ok: false };
+    }
+
+    return {
+      email: adminUser.email,
+      isSuperAdmin: role.isSuperAdmin ?? false,
+      name: adminUser.name,
+      ok: true,
+      passwordHash: adminUser.passwordHash,
+      roleId: adminUser.roleId,
+      userId: adminUser._id,
+    };
+  },
+  returns: v.union(
+    v.object({
+      message: v.string(),
+      ok: v.literal(false),
+    }),
+    v.object({
+      email: v.string(),
+      isSuperAdmin: v.boolean(),
+      name: v.string(),
+      ok: v.literal(true),
+      passwordHash: v.string(),
+      roleId: v.id("roles"),
+      userId: v.id("users"),
+    })
+  ),
+});
+
+export const completeAdminLoginInternal = internalMutation({
+  args: {
+    email: v.string(),
+    newPasswordHash: v.optional(v.string()),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args): Promise<AdminLoginResult> => {
+    const adminUser = await ctx.db.get(args.userId);
+    if (!adminUser) {
+      return { message: "Tài khoản không còn tồn tại", success: false };
+    }
+
+    if (adminUser.status === "Banned") {
+      return { message: "Tài khoản đã bị khóa", success: false };
     }
 
     if (adminUser.status !== "Active") {
       return { message: "Tài khoản đã bị vô hiệu hóa", success: false };
     }
 
-    const passwordValid = await verifyPassword(args.password, adminUser.passwordHash);
-    if (!passwordValid) {
-      return { message: "Email hoặc mật khẩu không đúng", success: false };
+    const role = await ctx.db.get(adminUser.roleId);
+    if (!role) {
+      return { message: "Vai trò của tài khoản không tồn tại", success: false };
     }
 
-    const token = `adm_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const now = Date.now();
+    const token = `adm_${now}_${Math.random().toString(36).slice(2)}`;
 
     await ctx.db.insert("userSessions", {
       userId: adminUser._id,
-      createdAt: Date.now(),
-      expiresAt: Date.now() + 8 * 60 * 60 * 1000,
+      createdAt: now,
+      expiresAt: now + 8 * 60 * 60 * 1000,
       token,
     });
 
-    await ctx.db.patch(adminUser._id, { lastLogin: Date.now() });
-    await resetRateLimit(ctx, loginKey, "auth");
+    const userPatch: { lastLogin: number; passwordHash?: string } = { lastLogin: now };
+    if (args.newPasswordHash) {
+      userPatch.passwordHash = args.newPasswordHash;
+    }
+
+    await ctx.db.patch(adminUser._id, userPatch);
+    await resetRateLimit(ctx, `admin:${normalizeLoginKey(args.email)}`, "auth");
 
     return {
       message: "Đăng nhập thành công",
@@ -290,6 +387,54 @@ export const verifyAdminLogin = mutation({
         roleId: adminUser.roleId,
       },
     };
+  },
+  returns: v.object({
+    message: v.string(),
+    success: v.boolean(),
+    token: v.optional(v.string()),
+    user: v.optional(v.object({
+      email: v.string(),
+      id: v.string(),
+      isSuperAdmin: v.boolean(),
+      name: v.string(),
+      roleId: v.string(),
+    })),
+  }),
+});
+
+export const verifyAdminLogin = action({
+  args: {
+    email: v.string(),
+    password: v.string(),
+  },
+  handler: async (ctx, args): Promise<AdminLoginResult> => {
+    const prepared: PrepareAdminLoginResult = await ctx.runMutation(
+      internal.auth.prepareAdminLoginInternal,
+      { email: args.email }
+    );
+    if (!prepared.ok) {
+      return { message: prepared.message, success: false };
+    }
+
+    const passwordValid = await verifyPassword(args.password, prepared.passwordHash);
+    if (!passwordValid) {
+      return { message: "Mật khẩu không chính xác", success: false };
+    }
+
+    const newPasswordHash = needsPasswordRehash(prepared.passwordHash)
+      ? await hashPassword(args.password)
+      : undefined;
+
+    const completed: AdminLoginResult = await ctx.runMutation(
+      internal.auth.completeAdminLoginInternal,
+      {
+        email: args.email,
+        newPasswordHash,
+        userId: prepared.userId,
+      }
+    );
+
+    return completed;
   },
   returns: v.object({
     message: v.string(),
@@ -467,15 +612,30 @@ export const getMyAdminTrialStatus = query({
   ),
 });
 
-export const changeMyPassword = mutation({
+type PrepareChangeMyPasswordResult =
+  | {
+      message: string;
+      ok: false;
+    }
+  | {
+      ok: true;
+      passwordHash: string;
+      userId: Id<"users">;
+    };
+
+type SimpleAuthResult = {
+  message: string;
+  success: boolean;
+};
+
+export const prepareChangeMyPasswordInternal = internalMutation({
   args: {
-    currentPassword: v.string(),
-    newPassword: v.string(),
+    newPasswordLength: v.number(),
     token: v.string(),
   },
-  handler: async (ctx, args) => {
-    if (args.newPassword.length < 6) {
-      return { message: "Mật khẩu mới tối thiểu 6 ký tự", success: false };
+  handler: async (ctx, args): Promise<PrepareChangeMyPasswordResult> => {
+    if (args.newPasswordLength < 6) {
+      return { message: "Mật khẩu mới tối thiểu 6 ký tự", ok: false };
     }
 
     const session = await ctx.db
@@ -483,27 +643,89 @@ export const changeMyPassword = mutation({
       .withIndex("by_token", (q) => q.eq("token", args.token))
       .unique();
     if (!session || session.expiresAt < Date.now()) {
-      return { message: "Session không hợp lệ", success: false };
+      return { message: "Session không hợp lệ", ok: false };
     }
 
     const user = await ctx.db.get(session.userId);
     if (!user || user.status !== "Active") {
-      return { message: "Tài khoản không hợp lệ", success: false };
+      return { message: "Tài khoản không hợp lệ", ok: false };
     }
 
     if (!user.passwordHash) {
-      return { message: "Tài khoản chưa có mật khẩu", success: false };
+      return { message: "Tài khoản chưa có mật khẩu", ok: false };
     }
 
-    const passwordValid = await verifyPassword(args.currentPassword, user.passwordHash);
+    return {
+      ok: true,
+      passwordHash: user.passwordHash,
+      userId: user._id,
+    };
+  },
+  returns: v.union(
+    v.object({
+      message: v.string(),
+      ok: v.literal(false),
+    }),
+    v.object({
+      ok: v.literal(true),
+      passwordHash: v.string(),
+      userId: v.id("users"),
+    })
+  ),
+});
+
+export const completeChangeMyPasswordInternal = internalMutation({
+  args: {
+    passwordHash: v.string(),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args): Promise<SimpleAuthResult> => {
+    const user = await ctx.db.get(args.userId);
+    if (!user || user.status !== "Active") {
+      return { message: "Tài khoản không hợp lệ", success: false };
+    }
+    await ctx.db.patch(user._id, { passwordHash: args.passwordHash });
+    return { message: "Đổi mật khẩu thành công", success: true };
+  },
+  returns: v.object({
+    message: v.string(),
+    success: v.boolean(),
+  }),
+});
+
+export const changeMyPassword = action({
+  args: {
+    currentPassword: v.string(),
+    newPassword: v.string(),
+    token: v.string(),
+  },
+  handler: async (ctx, args): Promise<SimpleAuthResult> => {
+    const prepared: PrepareChangeMyPasswordResult = await ctx.runMutation(
+      internal.auth.prepareChangeMyPasswordInternal,
+      {
+        newPasswordLength: args.newPassword.length,
+        token: args.token,
+      }
+    );
+    if (!prepared.ok) {
+      return { message: prepared.message, success: false };
+    }
+
+    const passwordValid = await verifyPassword(args.currentPassword, prepared.passwordHash);
     if (!passwordValid) {
       return { message: "Mật khẩu hiện tại không đúng", success: false };
     }
 
     const passwordHash = await hashPassword(args.newPassword);
-    await ctx.db.patch(user._id, { passwordHash });
+    const completed: SimpleAuthResult = await ctx.runMutation(
+      internal.auth.completeChangeMyPasswordInternal,
+      {
+        passwordHash,
+        userId: prepared.userId,
+      }
+    );
 
-    return { message: "Đổi mật khẩu thành công", success: true };
+    return completed;
   },
   returns: v.object({
     message: v.string(),
@@ -855,40 +1077,96 @@ export const registerCustomer = mutation({
   }),
 });
 
-export const verifyCustomerLogin = mutation({
+type PrepareCustomerLoginResult =
+  | {
+      message: string;
+      ok: false;
+    }
+  | {
+      customerId: Id<"customers">;
+      ok: true;
+      passwordHash: string;
+    };
+
+type CustomerLoginResult = {
+  customer?: {
+    email: string;
+    id: Id<"customers">;
+    name: string;
+    phone: string;
+  };
+  message: string;
+  success: boolean;
+  token?: string;
+};
+
+export const prepareCustomerLoginInternal = internalMutation({
   args: {
     email: v.string(),
-    password: v.string(),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<PrepareCustomerLoginResult> => {
     const loginKey = `customer:${normalizeLoginKey(args.email)}`;
     const rateLimit = await consumeRateLimit(ctx, loginKey, "auth");
     if (!rateLimit.allowed) {
-      return { message: "Bạn thử đăng nhập quá nhanh. Vui lòng thử lại sau.", success: false };
+      return { message: "Bạn thử đăng nhập quá nhanh. Vui lòng thử lại sau.", ok: false };
     }
 
     const customer = await resolveCustomerByIdentifier(ctx, args.email);
-
-    if (!customer || !customer.passwordHash) {
-      return { message: "Email/SĐT hoặc mật khẩu không đúng", success: false };
+    if (!customer) {
+      return { message: "Tài khoản Email/SĐT không tồn tại", ok: false };
+    }
+    if (!customer.passwordHash) {
+      return { message: "Tài khoản chưa được thiết lập mật khẩu", ok: false };
     }
     if (customer.status !== "Active") {
-      return { message: "Tài khoản đã bị vô hiệu hóa", success: false };
-    }
-    const passwordValid = await verifyPassword(args.password, customer.passwordHash);
-    if (!passwordValid) {
-      return { message: "Email/SĐT hoặc mật khẩu không đúng", success: false };
+      return { message: "Tài khoản đã bị vô hiệu hóa", ok: false };
     }
 
-    const token = `cus_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    await ctx.db.insert("customerSessions", {
-      createdAt: Date.now(),
+    return {
       customerId: customer._id,
-      expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+      ok: true,
+      passwordHash: customer.passwordHash,
+    };
+  },
+  returns: v.union(
+    v.object({
+      message: v.string(),
+      ok: v.literal(false),
+    }),
+    v.object({
+      customerId: v.id("customers"),
+      ok: v.literal(true),
+      passwordHash: v.string(),
+    })
+  ),
+});
+
+export const completeCustomerLoginInternal = internalMutation({
+  args: {
+    customerId: v.id("customers"),
+    email: v.string(),
+    newPasswordHash: v.optional(v.string()),
+  },
+  handler: async (ctx, args): Promise<CustomerLoginResult> => {
+    const customer = await ctx.db.get(args.customerId);
+    if (!customer || customer.status !== "Active") {
+      return { message: "Tài khoản không hợp lệ hoặc đã bị vô hiệu hóa", success: false };
+    }
+
+    const now = Date.now();
+    const token = `cus_${now}_${Math.random().toString(36).slice(2)}`;
+    await ctx.db.insert("customerSessions", {
+      createdAt: now,
+      customerId: customer._id,
+      expiresAt: now + 30 * 24 * 60 * 60 * 1000,
       token,
     });
 
-    await resetRateLimit(ctx, loginKey, "auth");
+    if (args.newPasswordHash) {
+      await ctx.db.patch(customer._id, { passwordHash: args.newPasswordHash });
+    }
+
+    await resetRateLimit(ctx, `customer:${normalizeLoginKey(args.email)}`, "auth");
 
     return {
       customer: { email: customer.email, id: customer._id, name: customer.name, phone: customer.phone },
@@ -896,6 +1174,53 @@ export const verifyCustomerLogin = mutation({
       success: true,
       token,
     };
+  },
+  returns: v.object({
+    customer: v.optional(v.object({
+      email: v.string(),
+      id: v.id("customers"),
+      name: v.string(),
+      phone: v.string(),
+    })),
+    message: v.string(),
+    success: v.boolean(),
+    token: v.optional(v.string()),
+  }),
+});
+
+export const verifyCustomerLogin = action({
+  args: {
+    email: v.string(),
+    password: v.string(),
+  },
+  handler: async (ctx, args): Promise<CustomerLoginResult> => {
+    const prepared: PrepareCustomerLoginResult = await ctx.runMutation(
+      internal.auth.prepareCustomerLoginInternal,
+      { email: args.email }
+    );
+    if (!prepared.ok) {
+      return { message: prepared.message, success: false };
+    }
+
+    const passwordValid = await verifyPassword(args.password, prepared.passwordHash);
+    if (!passwordValid) {
+      return { message: "Mật khẩu không chính xác", success: false };
+    }
+
+    const newPasswordHash = needsPasswordRehash(prepared.passwordHash)
+      ? await hashPassword(args.password)
+      : undefined;
+
+    const completed: CustomerLoginResult = await ctx.runMutation(
+      internal.auth.completeCustomerLoginInternal,
+      {
+        customerId: prepared.customerId,
+        email: args.email,
+        newPasswordHash,
+      }
+    );
+
+    return completed;
   },
   returns: v.object({
     customer: v.optional(v.object({
